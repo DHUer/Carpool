@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="440" viewBox="0 0 860 440">
+<title>Shared article blocks versus SQuAD answer F1</title>
+<rect width="100%" height="100%" fill="white"/>
+<g font-family="Arial, sans-serif" fill="#18334a" font-size="15">
+<text x="42" y="34" font-size="23" text-anchor="start">Answer quality under a shared block budget</text>
+<text x="42" y="58" font-size="15" text-anchor="start">Eight questions per article  ·  48 articles  ·  Mean answer F1 (%)</text>
+<path d="M75 362.0H820" stroke="#d5dfe7"/>
+<text x="58" y="367.0" font-size="15" text-anchor="end">0</text>
+<path d="M75 288.0H820" stroke="#d5dfe7"/>
+<text x="58" y="293.0" font-size="15" text-anchor="end">20</text>
+<path d="M75 214.0H820" stroke="#d5dfe7"/>
+<text x="58" y="219.0" font-size="15" text-anchor="end">40</text>
+<path d="M75 140.0H820" stroke="#d5dfe7"/>
+<text x="58" y="145.0" font-size="15" text-anchor="end">60</text>
+<path d="M75 66.0H820" stroke="#d5dfe7"/>
+<text x="58" y="71.0" font-size="15" text-anchor="end">80</text>
+<text x="75" y="386" font-size="15" text-anchor="middle">0</text>
+<text x="199" y="386" font-size="15" text-anchor="middle">4</text>
+<text x="323" y="386" font-size="15" text-anchor="middle">8</text>
+<text x="447" y="386" font-size="15" text-anchor="middle">12</text>
+<text x="571" y="386" font-size="15" text-anchor="middle">16</text>
+<text x="695" y="386" font-size="15" text-anchor="middle">20</text>
+<text x="819" y="386" font-size="15" text-anchor="middle">24</text>
+<text x="447" y="420" font-size="17" text-anchor="middle">Distinct 64-token blocks per article (mean)</text>
+<circle cx="199.0" cy="213.889008008711" r="6" fill="#00796b"/>
+<text x="199.0" y="197.889008008711" font-size="14" text-anchor="middle">Common  40.0</text>
+<circle cx="323.0" cy="143.82203560403462" r="6" fill="#00796b"/>
+<text x="323.0" y="127.82203560403462" font-size="14" text-anchor="middle">Cap 8  59.0</text>
+<circle cx="444.41666666666663" cy="122.13855016331115" r="6" fill="#00796b"/>
+<text x="444.41666666666663" y="106.13855016331115" font-size="14" text-anchor="middle">Cap 12  64.8</text>
+<circle cx="581.3333333333333" cy="118.42347392315264" r="6" fill="#703f91"/>
+<text x="581.3333333333333" y="102.42347392315264" font-size="14" text-anchor="middle">Individual  65.8</text>
+<circle cx="603.9375" cy="254.0233236548692" r="6" fill="#703f91"/>
+<text x="603.9375" y="280.02332365486916" font-size="14" text-anchor="middle">Random  29.2</text>
+<circle cx="731.8125" cy="130.4131029992852" r="6" fill="#703f91"/>
+<text x="731.8125" y="156.4131029992852" font-size="14" text-anchor="middle">Dense  62.6</text>
+</g></svg>

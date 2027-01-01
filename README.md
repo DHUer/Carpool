@@ -3,6 +3,14 @@
 
 [Experimental paper](PAPER.md) · [RTX 5080 checkpoint](CHECKPOINT.md) · [Mac results](results/mac-full) · [Original proposal](abstract.md)
 
+### How much should questions share?
+
+On 384 grouped SQuAD questions, admitting twelve shared blocks while letting each question choose four reduced distinct block demand by 27.0% versus independent top-four selection. The estimated F1 change was −1.00 point (paired 95% interval −3.22 to +1.17). Forcing one common list cost 25.80 points. These are generated answers with resident KV tensors. See [the paper](PAPER.md) for the allocation rule and limits.
+
+![SQuAD quality and distinct block demand](results/squad-mac/frontier.svg)
+
+### What does gathering cost?
+
 On the M4 Max, the cheapest way to fetch KV blocks depended on payload size
 and concurrency. Independent gathering was fastest for the native 8 KiB
 blocks at every tested stream count. Deduplication reduced logical requests

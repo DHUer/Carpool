@@ -82,3 +82,46 @@ writes dispatch.csv in that directory. Compare its 18 choices with
 against the smallest column sum among independent, union and dense.
 Repetitions 0–4 choose a path per cell and 5–10 score it. Keep this split
 unchanged. This measures repeatability on the same eight positions.
+
+## Grouped SQuAD answer experiment
+
+Use the same environment as above. Run from the repository root. Use a new output directory for any changes to the model, inputs or scripts. The dataset and weights stay outside Git.
+
+```bash
+set -euo pipefail
+export SQUAD=../squad-dev-v1.1.json
+curl -fLsS https://rajpurkar.github.io/SQuAD-explorer/dataset/dev-v1.1.json -o "$SQUAD"
+out=results/squad-rtx5080
+python qa.py --device cuda --out "$out"
+python qa_report.py "$out"
+python allocation.py "$out"
+```
+
+For the Mac reference substitute mps and results/squad-mac. For offline use add
+`--local /path/to/model` to qa.py and supply the same path as the second
+positional argument of allocation.py. qa.py validates the dataset hash and
+skips complete articles on restart. Preserve the original code because its
+hash is checked on resume. Expect 48 article files with 384 unique questions,
+summary.csv with six rows and allocation.csv with 144 rows. Compare block
+choices before attributing answer differences to inference. Answers are
+scored in memory. To inspect generated text, rerun with separate output and
+instrument generate() locally. No raw answers or Wikipedia passages are tracked.
+
+The selected KV tensors remain on device. The union size measures how many
+distinct article blocks a shared fetch would need. This run provides no
+physical transfer counters. Grouping and prompt construction differ from the
+standard single-paragraph SQuAD task. Keep the original pilot separate.
+
+For the matched pooled control, run these in the same environment and output directory after qa.py.
+
+```bash
+python test_allocation.py
+python pooled.py --device cuda --out "$out"
+python pooled_report.py "$out" | tee "$out/pooled.txt"
+```
+
+Use the same snapshot argument as qa.py if offline. Expect 48 pooled files.
+The report checks that questions with identical block sets under both selectors
+obtain identical EM and F1. Inspect any mismatch before comparing selectors.
+
+Regenerate the figure with `python frontier.py "$out"` after qa_report.py.
