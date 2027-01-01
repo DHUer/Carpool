@@ -42,6 +42,4 @@ Consensus strengths:
 7. Optional: an exact ILP admission optimum, a fitted affine read model, TOST equivalence margins.
 
 ### Open author decisions
-- Decide whether to keep "Carpool" in the title; the Journal-Fit seat suggested dropping it.
-- Confirm the inferred affiliations of S. Dai and S. Du.
 - Add acknowledgments and any disclosure of AI assistance (TODO in main.tex).
