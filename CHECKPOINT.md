@@ -73,3 +73,12 @@ Expect 54 rows plus a header. A ratio above one means CUDA took less time.
 Use only the fixed replay for this comparison. The CSV files alone cannot
 verify which trace was used. The native run also writes popularity.csv with
 144 rows comparing shared and per-stream selectors on steps 1 through 7.
+
+## Recalibrate the fetch policy
+
+Run `python dispatch.py results/rtx5080/fixed` after the fixed replay. This
+writes dispatch.csv in that directory. Compare its 18 choices with
+[Mac choices](results/mac-full/dispatch.csv). Report the sum of chosen_us
+against the smallest column sum among independent, union and dense.
+Repetitions 0–4 choose a path per cell and 5–10 score it. Keep this split
+unchanged. This measures repeatability on the same eight positions.
