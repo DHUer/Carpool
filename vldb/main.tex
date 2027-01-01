@@ -1,0 +1,472 @@
+\documentclass[sigconf, nonacm]{acmart}
+
+%%% do not modify the following VLDB block %%
+%%% VLDB block start %%%
+\usepackage{pvldb}
+%%% VLDB block end %%%
+
+\renewcommand\vldbdoi{XX.XX/XXX.XX}
+\renewcommand\vldbpages{XXX-XXX}
+\renewcommand\vldbavailabilityurl{https://github.com/DHUer/Carpool}
+
+\newcommand{\RQ}[1]{\textbf{RQ#1}}
+\newcommand{\finding}[1]{\smallskip\noindent\fbox{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\small\textbf{Takeaway.} #1}}\smallskip}
+
+\begin{document}
+\title{Carpool: Shared KV Retrieval Across Queries and the Cost of Distant Evidence [Experiment, Analysis \& Benchmark]}
+
+%% Affiliations for S. Dai and S. Du inferred from email domains (msu.edu, uva.nl); confirm.
+\author{Xinyu Qiu}
+\affiliation{\institution{Northeastern University}\country{United States}}
+\email{qiu.xiny@northeastern.edu}
+\author{Ruiyang Xu}
+\affiliation{\institution{Northeastern University}\country{United States}}
+\email{xu.r@northeastern.edu}
+\author{Chuhong Xu}
+\affiliation{\institution{Sofia University}\country{United States}}
+\email{chuhong.xu@sofia.edu}
+\author{Shimeng Dai}
+\affiliation{\institution{Michigan State University}\country{United States}}
+\email{daishime@msu.edu}
+\author{Jack Liu}
+\affiliation{\institution{Trine University}\country{United States}}
+\email{yliu25@my.trine.edu}
+\author{Bo Su}
+\affiliation{\institution{Indiana University}\country{United States}}
+\email{subo@iu.edu}
+\author{Shaoshuai Du}
+\affiliation{\institution{University of Amsterdam}\country{Netherlands}}
+\email{s.du@uva.nl}
+
+\begin{abstract}
+When several questions about one long document are served from an offloaded key--value (KV) cache, each question retrieves a sparse set of KV blocks. The questions can share a read even when each attends to different text. We separate three decisions that determine what a decoder receives: \emph{admission} of distinct blocks across queries, \emph{assignment} of admitted blocks to each decoder, and \emph{access}, the physical plan that fetches them. We also separate a fourth, the positions at which the decoder uses retrieved states. In a 16,384-token experiment on an RTX 5080 with a quantized 7B model, sharing reduced the mean pinned host-to-device payload from 112 to 41.85~MiB and cut retrieval time by 45.7\% relative to private sparse copies. An ideal batch-local cache serving the same capped selection transferred the same bytes: coalescing its misses reduced copies by 38\% with a time ratio of 0.996 (95\% interval 0.991--1.001), and with one stream the union path was 7.4\% slower than private retrieval. On grouped SQuAD questions, a shared admission cap of twelve blocks reduced logical distinct block demand by 27.0\% with an estimated 0.5B F1 change of $-1.00$ point ($-3.22$ to $+1.17$); on 3B the cap cost a further 2.37 points (0.55 to 4.26). Holding selected blocks fixed and closing gaps in their rotary positions raised answer F1 by 36.33 points for a 0.5B model in a preregistered comparison on an M4 Max (36.00 when reproduced on CUDA), by 1.15 and 0.86 at 3B (intervals spanning zero), and by 6.13 for the 7B checkpoint in an exploratory run. Evaluations of retrieval plans should therefore measure answer quality and positions separately from traffic.
+\end{abstract}
+
+\maketitle
+
+%%% do not modify the following VLDB block %%
+%%% VLDB block start %%%
+\vldbtopmatter
+%%% VLDB block end %%%
+
+\section{Introduction}
+
+Long-context LLM inference is increasingly a data management problem. The KV cache of a long document can exceed device memory, so systems keep it in host memory or storage and fetch only the blocks each decoding step needs~\cite{sheng2023flexgen,lee2024infinigen,chen2026retroinfer}. Sparse-attention methods select those blocks by estimated relevance~\cite{tang2024quest,xiao2024infllm}. Serving engines, in turn, share KV pages across requests with a common prefix~\cite{kwon2023paged,zheng2024sglang}. What is less understood is the case in between: several concurrent questions about the \emph{same} document, each selecting a different sparse subset of its offloaded cache.
+
+Consider eight questions about a research paper. If each consumes four blocks, independent retrieval issues 32 block requests. Forcing all eight to share the same four blocks minimizes traffic, but a question about the methods may need evidence that the other seven never request. A third option admits twelve blocks across the group and lets each question choose four of those twelve. This limits offload traffic without increasing the number of tokens each stream attends to. Database systems have long exploited such overlap with shared and cooperative scans~\cite{zukowski2007cooperative,harizopoulos2005qpipe} and multi-query optimization~\cite{sellis1988multiple}. It is not obvious that the same reasoning transfers to KV retrieval, where the unit of work is a small tensor block, the consumers are decoders, and the ``result'' is a generated answer.
+
+This paper is an experimental analysis of coordinated KV retrieval. We separate three physical decisions. \textbf{Admission} determines which distinct blocks the group may use. \textbf{Assignment} determines which admitted blocks each question reads. \textbf{Access} decides whether to gather exactly the requested blocks, bridge gaps or scan the file. Admission and assignment can change answers; access must preserve the assigned tensors. A fourth decision, the \textbf{positions} assigned to the retrieved states, can change answers even when the selection stays fixed. We test it separately so that gains from a position transformation are never credited to an I/O strategy. We ask four questions:
+
+\begin{itemize}
+\item \RQ{1} How much do concurrent streams overlap, and can one common block list serve them? (\S\ref{sec:overlap})
+\item \RQ{2} How should a shared admission budget be allocated, and what does sharing cost in answer quality? (\S\ref{sec:admission})
+\item \RQ{3} When does saving reads matter once storage, transfer and decoding are included, and what does coordination add to a passive cache? (\S\ref{sec:storage}, \S\ref{sec:pinned})
+\item \RQ{4} Can the decoder use the blocks it retrieves when they are distant from the question? (\S\ref{sec:positions})
+\end{itemize}
+
+\noindent\textbf{Contributions.}
+\begin{itemize}
+\item \emph{Decomposition and analysis.} We separate admission, assignment, access and positions; cast admission as monotone submodular maximization with a per-stream threshold utility; state when bridging gaps between reads is optimal under an affine cost; and note why the byte saving of a union over the cheaper baseline stops growing with document length (\S\ref{sec:model}).
+\item \emph{Matched experiments.} Fixed-selection replays hold question IDs, annotated evidence and block IDs constant across access paths, models and two hardware stacks, and require bit-identical tensors or identical generated answers where an access path must preserve outputs (\S\ref{sec:method}).
+\item \emph{Findings.} Deduplication delivered the transfer saving, and we could not detect a benefit from coalescing; the strongest baseline is the cheaper of a dense read and private sparse reads; we could not establish an advantage of greedy admission over rank-based round robin on answer quality; and on the 0.5B checkpoint, closing rotary position gaps recovered most of the long-context quality loss with retrieval held fixed (\S\S\ref{sec:overlap}--\ref{sec:pinned}).
+\item \emph{Artifact.} Raw traces, per-trial logs, hardware records and scripts that recompute the reports from the recorded outputs are public.
+\end{itemize}
+
+\section{Background}\label{sec:background}
+
+\textbf{Offloaded KV caches and sparse retrieval.} A transformer decoder stores a key and a value vector per token, layer and KV head. For long inputs this cache can dominate memory, and several systems offload it to CPU memory or SSD and fetch selected parts on demand~\cite{sheng2023flexgen,lee2024infinigen,chen2026retroinfer,gao2024cachedattention}. Sparse-attention methods estimate which blocks of the cache matter for the current query, e.g., from block-level key summaries~\cite{tang2024quest}, accumulated attention~\cite{zhang2023h2o}, or retrieval over a memory of distant context~\cite{xiao2024infllm}. We call a contiguous run of 32 or 64 tokens a \emph{block}.
+
+\textbf{Prefix sharing in serving engines.} PagedAttention stores KV in fixed-size pages and shares pages between requests with a common prefix~\cite{kwon2023paged}; RadixAttention generalizes this to a prefix tree~\cite{zheng2024sglang}. These mechanisms share the longest common prefix. Our setting begins after the shared context exists, when different questions nominate different subsets of its blocks.
+
+\textbf{Rotary position embedding.} Qwen2.5 uses rotary position embedding (RoPE)~\cite{su2024roformer}: a key at position $p$ is stored as $R(p)k$, where $R(p)$ rotates each frequency pair by an angle proportional to $p$. Attention scores then depend on the relative position of query and key. When a system retrieves sparse blocks but keeps their original positions, the retained keys and the question can be thousands of positions apart even if the blocks are physically contiguous after retrieval.
+
+\section{Model and Analysis}\label{sec:model}
+
+\subsection{Replay model}
+For each layer and KV head, let $S_i$ be stream $i$'s set of blocks and $R$ the set resident before a step. Independent gathering requests $\sum_i|S_i|$ blocks. A shared scan needs only $|(\bigcup_iS_i)\setminus R|$ new blocks if it serves resident hits first and distributes each miss to all consumers. We compare with a shared LRU that services streams sequentially; both simulations retain the same final LRU order, isolating within-step duplication and eviction from replacement policy.
+
+\subsection{Admission under a shared cap}\label{sec:greedy}
+Let question $i$ score block $b$ with nonnegative weight $w_{ib}$, normalized by the sum of its four largest weights (zero rows stay zero). For an admitted set $S$, let $f_i(S)$ be the sum of $i$'s four highest normalized scores in $S$, and $F(S)$ the mean of $f_i(S)$ over questions. We choose at most $C$ blocks; each question then reads its own four highest-scoring admitted blocks. Thus $C$ controls distinct fetches and four controls each stream's attention work; they need not move together.
+
+Let $t_i$ be the fourth-largest admitted weight for question $i$, initially zero. Admitting a block adds $\max(0,w_{ib}-t_i)$ to $i$'s utility, and $t_i$ can only rise as $S$ grows, so $F$ is monotone and submodular. \emph{Greedy} admission repeatedly picks the highest mean marginal gain. For $C=4$ its first picks coincide with summed normalized relevance up to ties; for $C>4$ the threshold discounts redundant coverage. For any intermediate $S$, the optimum is at most $F(S)$ plus the sum of the $C$ largest remaining marginal gains; since $F\le 1$ by normalization, this bound is informative only when it falls below one. The classical bound gives $F(S_{\text{greedy}})\ge(1-(1-1/C)^C)\,\mathrm{OPT}$~\cite{nemhauser1978analysis}. These guarantees concern the lexical objective only; a high-scoring block can still omit the answer.
+
+\emph{Round robin} is a cheaper alternative. It cycles through questions, admitting their first-ranked blocks, then their second-ranked blocks, skipping duplicates until reaching $C$, with ties broken by question order. When $C$ is at least the number of distinct first choices, round robin guarantees every question its top hit; maximizing $F$ does not. \emph{Pooled} admission ranks blocks by summed normalized scores and then gives each question its best four admitted blocks.
+
+\subsection{Access plans}\label{sec:access}
+We compare contiguous runs per question (\emph{private}), the exact union of runs across questions (\emph{union}), a union that also bridges single missing blocks, and one \emph{dense} read. Under an affine cost of a fixed charge per read plus a linear charge per byte, joining two runs saves one fixed charge and adds the cost of the gap. Each gap decision is independent, so bridging is optimal exactly when its extra byte cost is at most the saved fixed charge. We checked this rule against exhaustive partitions of small request sets; real read times need not be affine.
+
+\subsection{Which baseline does a union beat?}\label{sec:bytes}
+Suppose each of $n$ streams reads $k$ blocks of $b$ bytes, the file holds $L$ blocks and the union has $U$ blocks. Ignoring gaps, a dense read moves $Lb$ bytes, private sparse reads $nkb$ and the union $Ub$. The saving relative to the \emph{cheaper} alternative is $b(\min(L,nk)-U)$. Once $L\ge nk$, further growth in $L$ cannot increase that saving at fixed $U$, whereas a comparison against dense reads alone keeps improving. A passive cache shrinks private reads to $U$ blocks as well, so against a cache-equipped private baseline the byte saving is zero. The argument concerns bytes; seeks, contention, gathering and decoding determine wall time.
+
+\subsection{Changing coordinates without recomputation}\label{sec:rotation}
+Moving a stored key from position $p$ to $q$ requires one more rotation: $R(q-p)R(p)k=R(q)k$. We compute the rotations in FP32, cast back to FP16, leave values unchanged and preserve token order, and test the result against the model library's implementation. The transformation changes explicit relative positions but cannot undo the influence of earlier attention layers on $k$ or on the values, so it need not reproduce fresh prefill. The transformation is not new. StreamingLLM~\cite{xiao2024streaming} uses cache-relative positions for retained tokens, InfLLM~\cite{xiao2024infllm} retrieves distant information using a limited active window, Block-Attention~\cite{ma2025block} re-encodes the positions of cached blocks, and LongHeads~\cite{lu2024longheads} keeps selected chunks within the trained position range. Prompt Cache~\cite{gim2024prompt} and TurboRAG~\cite{lu2025turborag} likewise reuse precomputed KV at new positions. We contribute controlled measurements of its effect with the selected states held fixed.
+
+\section{Experimental Methodology}\label{sec:method}
+
+\textbf{Models.} Qwen2.5-0.5B-Instruct and 3B-Instruct~\cite{yang2024qwen25} in FP16 with eager attention, and a 7B-Instruct NF4 checkpoint with BF16 compute, scaled dot-product attention and 1,024-token prefill chunks. The 7B cache has 28 layers, four KV heads and 128 dimensions per head, so a 64-token block occupies 3.5~MiB.
+
+\textbf{Workloads.} (i)~\emph{Ledger trace:} eight decoding positions from 0.5B on a 2,048-token synthetic ledger with either one repeated question or 32 distinct questions; at layers 3, 11 and 21 we sum full attention over 32-token blocks and average the seven query heads of each KV head. Selecting a stream's eight highest-mass blocks requires full attention, so these are oracle requests. (ii)~\emph{Grouped SQuAD:} we group SQuAD v1.1~\cite{rajpurkar2016squad} development questions by article, concatenate the first eight paragraphs and take the first question of each, giving 48 articles and 384 questions that compete for different evidence. Contexts are split into 64-token blocks; the system and user header is always retained. (iii)~\emph{QASPER:} full texts of 81 QASPER v0.3~\cite{dasigi2021qasper} development papers with four questions whose first answer annotation cites paragraphs that each match exactly once (324 questions, 1,743--20,112 tokens, median 4,558). (iv)~\emph{Long contexts:} 24 SQuAD topics extended with disjoint QASPER papers as distractors to nested lengths of 2,048, 8,192 and 16,384 tokens, with the article first.
+
+\textbf{Selection and decoding.} The online selector uses BM25-style weights~\cite{robertson2009bm25} over lowercased word tokens ($k_1=1.2$, $b=0.75$, article-local document frequencies), with each distinct query term counted once; no answer text or attention enters the ranking. All policies share a dense prefill of the article. We gather the selected keys and values in original order at every layer, attach the header, process each question against those tensors and take 16 greedy decoding steps, truncating at the first end token. We score normalized exact match and token F1 against the best-matching annotation. \emph{Evidence coverage} requires every block intersecting the first annotated span. The dense prefix is already resident during gathering, so SQuAD union counts are logical costs for a potential offloaded implementation.
+
+\textbf{Platforms.} An Apple M4 Max with 64~GB of unified memory (MPS, PyTorch 2.16.0, Python 3.14, NumPy 2.6.0) and a GeForce RTX 5080 with 16~GB plus a Threadripper PRO 7975WX with 128~GB of host memory (Windows 11 with a display attached, driver 595.95, PyTorch 2.11.0+cu128, Python 3.12, NumPy 2.5.2); both use Transformers 4.57.3 and verified weight digests. The stacks differ in many respects, so we compare methods within each platform.
+
+\textbf{Timing and statistics.} Policies run in shuffled order after warmup, with synchronization at timed boundaries. Timing boundaries differ by experiment: Mac serving and the length sweep include ranking and run one timed pass per topic after a single warmup; the placement replay starts after ranking; the 7B generation runs end after answer detokenization. We compare methods only within an experiment. Access paths that must preserve outputs are checked for bit-identical tensors or identical answer strings. Intervals are 95\% paired percentile intervals from 10,000 resamples of whole articles or topics~\cite{efron1979bootstrap} (seeds in the artifact). They assume exchangeable articles and omit variation across models, prompt templates and question choices. Exploratory contrasts receive no multiplicity correction. One follow-up was frozen in a written protocol before running (\S\ref{sec:positions}).
+
+\section{Overlap and Fetch Cost}\label{sec:overlap}
+
+\textbf{Overlap.} For distinct questions in the ledger trace, the mean pairwise Jaccard similarity of selected blocks is 0.817, and 0.798 after removing block zero. Across six layer--head pairs and eight positions, 12,288 requests reduce to 713 within-step distinct blocks before persistent caching. At 64 slots, passive LRU and coordinated retrieval both incur 199 misses. We did not sweep smaller caches, where within-step eviction would let coordination matter.
+
+\textbf{Can one common list suffice?} At positions 1--7, a static selector averages position-zero block weights across streams once per layer and KV head; a pooled oracle recomputes the average at each position; an individual oracle ranks each stream separately. Each stream receives eight blocks (Table~\ref{tab:common}). We report the fraction of shared-context attention mass retained.
+
+\begin{table}[t]
+\caption{Common versus individual block lists (distinct questions).}\label{tab:common}
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Selector & Mean mass & Min. mass & Blocks \\
+\midrule
+Static common list & 79.50\% & 39.26\% & 336 \\
+Pooled oracle & 80.57\% & 37.71\% & 336 \\
+Individual oracle & 81.80\% & 41.33\% & 660 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The static list gives up 2.30 percentage points on average, but the low minima caution against inferring answer quality from the mean. The previous position's eight highest-mass blocks retain 80.27\%, and freezing the first list retains 79.61\%; these replays use full-attention trajectories, so the next sections rank blocks from question text before decoding and generate new answers.
+
+\textbf{Fetch cost.} We replay the distinct-question indices of layer 11, KV head zero. \emph{Independent} gathering indexes a CPU tensor before copying; \emph{union} deduplicates indices on CPU and expands on device; \emph{dense} copies all 64 blocks and indexes on device. All paths return identical tensors. Table~\ref{tab:fetch} gives medians over 11 repetitions of eight steps; only 8~KiB corresponds to the traced head, and larger payloads keep the indices while scaling the tensors.
+
+\begin{table}[t]
+\caption{Fetch time at 32 streams on the M4 Max ($\mu$s).}\label{tab:fetch}
+\small
+\begin{tabular}{@{}rrrr@{}}
+\toprule
+KiB per block & Independent & Union & Dense \\
+\midrule
+8 & 166 & 277 & 240 \\
+64 & 802 & 535 & 466 \\
+256 & 12,285 & 1,627 & 1,035 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+In a post hoc analysis, choosing the lowest-median policy per payload and stream count on repetitions 0--4 matches the fastest median on repetitions 5--10 in all 18 cells; the union wins only at 64~KiB and 16 streams. Summing one test median per cell gives 6.94~ms for the calibrated table versus 8.01~ms for dense, the best fixed policy, a 13.4\% reduction under equal weighting that excludes calibration and dispatch overhead and reuses the same trace; it tests timing stability only.
+
+\section{Allocating a Shared Budget}\label{sec:admission}
+
+Table~\ref{tab:squad} and Figure~\ref{fig:frontier} compare admission policies on 384 grouped SQuAD questions with the 0.5B model. The random baseline draws four blocks per question once.
+
+\begin{table}[t]
+\caption{Admission policies on 384 SQuAD questions (0.5B, M4 Max).}\label{tab:squad}
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Selection & Distinct & Evidence & EM & F1 \\
+ & blocks & covered (\%) & (\%) & (\%) \\
+\midrule
+Dense & 21.19 & 100.0 & 49.22 & 62.59 \\
+Random four per question & 17.06 & 16.4 & 21.61 & 29.18 \\
+Common four & 4.00 & 34.9 & 31.77 & 40.03 \\
+Pooled, cap 8 & 7.96 & 60.9 & 45.57 & 55.65 \\
+Greedy, cap 8 & 8.00 & 67.7 & 49.48 & 58.97 \\
+Pooled, cap 12 & 11.83 & 75.0 & 53.13 & 62.17 \\
+Greedy, cap 12 & 11.92 & 79.2 & 55.47 & 64.83 \\
+Independent top four & 16.33 & 83.1 & 56.51 & 65.83 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/frontier}
+\caption{Answer F1 versus distinct article blocks for each admission policy (0.5B, SQuAD).}\label{fig:frontier}
+\Description{Scatter plot of F1 against mean distinct blocks for dense, random, common, pooled, greedy and independent selection.}
+\end{figure}
+
+\textbf{What does the threshold buy?} At cap eight, mean normalized utility rises from 0.8564 to 0.8754 relative to pooled scoring, evidence coverage by 6.77 points and F1 by 3.31 points (0.67 to 6.09). At cap twelve the F1 difference is 2.65 (0.61 to 4.72). Greedy utility reaches 0.9713 there; the online bound evaluates to 1.0000, the trivial value, so it leaves at most 0.0287 mean lexical utility for a better solver and says nothing about answer quality.
+
+\textbf{How much sharing is too much?} Relative to independent selection, cap twelve uses 27.0\% fewer distinct blocks with an estimated F1 change of $-1.00$ point ($-3.22$ to $+1.17$); equivalence is unproven. At cap eight the reduction reaches 51.0\% and F1 falls by 6.86 points ($-10.83$ to $-2.79$). The common four lose 25.80 points. The cap-twelve selector obtains 76.16 F1 when the first annotated evidence is covered and 21.76 otherwise, an association that also reflects question difficulty. Dense attention scores 3.24 points below independent retrieval (interval for independent minus dense $-0.60$ to $+7.34$), consistent with both a small loss and a retrieval benefit. Article lengths range from 9 to 31 blocks, so these contexts are short, and the allocation experiment, including the pooled comparison, was exploratory.
+
+\textbf{A rank-based counterexample.} At cap eight round robin scores 60.10 F1 against greedy's 58.97 (greedy minus round robin $-1.13$, $-4.14$ to $+1.89$); at twelve, 64.34 versus 64.83 ($+0.49$, $-1.27$ to $+2.33$). We cannot establish an advantage over this simple baseline. Greedy retains on average 2.54 blocks of each independent top four at cap eight and round robin 2.23, yet round robin always keeps the first choice. Greedy drops that first choice for 55 of 384 questions, which account for 5.33 of the 6.86 lost F1 points versus independent retrieval. The loss of sharing is thus concentrated on a minority of questions. This accounting identity also reflects question difficulty; it motivates a first-choice constraint without showing that forcing the block recovers the loss.
+
+\textbf{A second domain.} On QASPER we score the fraction of annotated paragraph tokens retrieved (no generation). At cap eight, recall is 14.40\% for pooled, 16.23\% for greedy, 16.93\% for round robin and 19.34\% for unrestricted independent lists; at cap twelve, 16.60\%, 18.75\% and 18.56\%. Greedy gains 1.83 points over pooled at cap eight (0.15 to 3.59) and 2.15 at twelve (0.40 to 3.94), and differs from round robin by $-0.70$ ($-2.70$ to $+1.36$) and $+0.19$ ($-0.79$ to $+1.12$). Even independent lists recover all cited tokens for only 2.47\% of questions. The 256-token local limit and lexical ranker are serious constraints here, and relaxing shared admission alone cannot resolve them.
+
+\textbf{Do retained states carry missing context?} CacheBlend~\cite{yao2025cacheblend} combines cached chunks that lacked their preceding context. Here the reverse holds: a retained key or value can encode omitted predecessors. We recompute the same retained token IDs twice, once keeping gaps in rotary positions and once packed contiguously. At cap twelve, F1 is 64.83 for full prefill then gather, 63.18 gapped and 63.27 compact; the cached minus gapped difference is $+1.65$ ($-1.62$ to $+4.81$), and $+1.23$ ($-6.01$ to $+8.96$) among 80 questions missing annotated evidence. The sign is uncertain; these controls neither establish equivalence nor rule out context leakage.
+
+\textbf{The price depends on the model.} Repeating the comparison with 3B on identical block choices (Table~\ref{tab:models}), moving from dense attention to independent top four costs 4.21 points, and capping the union at twelve with greedy admission costs a further 2.37 (0.55 to 4.26). This decomposition separates the price of local sparsity from the additional price of sharing. Under cap eight the same 55 questions contribute 7.21 of 9.25 lost points. The independent-minus-dense difference shifts by $-7.45$ points across model sizes ($-12.35$ to $-2.82$), whereas the change in the cap-twelve penalty is $-1.36$ ($-3.65$ to $+1.00$): the evidence of a model interaction is stronger for local sparsity than for cross-stream admission. The two checkpoints belong to one family, so we cannot attribute the difference solely to parameter count.
+
+\begin{table}[t]
+\caption{Answer F1 with identical block choices (M4 Max).}\label{tab:models}
+\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Selection & 0.5B & 3B \\
+\midrule
+Dense attention & 62.59 & 78.89 \\
+Independent top four & 65.83 & 74.68 \\
+Greedy, cap 12 & 64.83 & 72.31 \\
+Round robin, cap 12 & 64.34 & 72.14 \\
+Pooled, cap 12 & 62.17 & 69.51 \\
+Greedy, cap 8 & 58.97 & 65.42 \\
+Round robin, cap 8 & 60.10 & 67.55 \\
+Pooled, cap 8 & 55.65 & 60.21 \\
+Common four & 40.03 & 42.67 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\finding{Separate the admission budget from the per-stream budget. A cap of twelve shared blocks had an uncertain cost on 0.5B and a measurable cost on 3B, and greedy's lexical optimality did not translate into an answer-quality advantage over round robin.}
+
+\section{Application-Level File Reads and Serving}\label{sec:storage}
+
+\textbf{Retrieval.} We persist real 0.5B article tensors in block-major order; each 64-token block holds 24 layers, keys and values, two KV heads and 64 FP16 components per head (768~KiB). We time plan construction, synchronous reads, transfer to MPS and rearrangement into per-layer tensors for eight questions; each output must equal the in-memory gather bit for bit (Table~\ref{tab:storage}).
+
+\begin{table}[t]
+\caption{File-backed retrieval at cap twelve, eight questions (M4 Max, mean of 48 articles).}\label{tab:storage}
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Access & MiB & Reads & ms & vs. dense \\
+\midrule
+Per question & 24.00 & 25.35 & 3.888 & 1.387 \\
+Exact union & 8.94 & 5.81 & 1.844 & 0.658 \\
+Bridge one block & 11.06 & 2.98 & 2.135 & 0.762 \\
+Dense & 15.89 & 1.00 & 2.802 & 1.000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The exact union beats the dense read on all 48 articles (ratio of summed medians 0.658, 0.634--0.685); the ratios are 0.828 for independent lists and 0.527 for cap eight. Bridging single gaps saves calls but increases time. These are application reads with F\_NOCACHE on a freshly written file, during which a model download ran; F\_NOCACHE does not establish physical media traffic, and page-cache state was not controlled. A repeat after the download finished gave 1.94 versus 2.89~ms (ratio 0.670, 0.633--0.710), winning on 46 of 48 articles. No physical NVMe counters were collected.
+
+\textbf{Which savings survive decoding?} We next time serving after an index and article file exist: score blocks, assign four per stream under cap twelve, fetch, attach the header, tokenize questions and generate 16 positions for all eight. Each KV-reuse path must reproduce the recorded EM and F1 for every question. A fourth path prefills the selected text freshly in compact positions and can generate different answers.
+
+\begin{table}[t]
+\caption{Serving eight questions at cap twelve (M4 Max).}\label{tab:serve}
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Access path & First ms & 16 pos. ms & F1 \\
+\midrule
+Per-question reads & 43.87 & 215.06 & 64.83 \\
+Dense file read, then select & 38.15 & 208.07 & 64.83 \\
+Exact union & 37.16 & 207.59 & 64.83 \\
+Fresh compact prefill & 194.60 & 365.68 & 63.27 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A dense \emph{file read} still gathers four blocks per question, unlike dense \emph{attention} in Table~\ref{tab:squad}. Against per-question reads the union reduces first-token time by 15.3\% and total time by 3.5\%; against the dense read the paired ratios are 0.974 (0.942 to 1.010) and 0.998 (0.982 to 1.013). A one-third retrieval improvement yields no clear total-time improvement, consistent with Amdahl's law: dense retrieval is about 1.4\% of serving time, so making it one third faster predicts a whole-query gain below 0.5\%, an estimate that combines component times from two experiments. Fresh compact prefill changes both timing and the states used; the apparent advantage of stored KV depends on amortizing article prefill and file creation, and these measurements do not establish when a first visit pays for persistence.
+
+\textbf{A longer document changes the strongest baseline.} Following \S\ref{sec:bytes}, we start at $L=nk=32$ blocks and extend to 128 and 256 blocks on 24 topics (seed 426). We prefill the longest sequence in 512-token chunks, persist its KV, and expose only the prefix each length needs; each topic receives all length--path combinations in shuffled order after warmup. Dense, private and union paths must generate identical answers; a fourth path admits each stream's top four without a cap (Table~\ref{tab:lengths}, Figure~\ref{fig:lengths}).
+
+\begin{table}[t]
+\caption{Time through 16 positions and capped F1 by context length (M4 Max).}\label{tab:lengths}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+Tokens & Dense & Private & Union & Uncapped & F1 \\
+ & ms & ms & ms & ms & (\%) \\
+\midrule
+2,048 & 206.65 & 212.05 & 204.60 & 207.63 & 61.77 \\
+8,192 & 223.59 & 218.09 & 208.38 & 208.34 & 46.79 \\
+16,384 & 256.01 & 216.99 & 206.23 & 213.77 & 22.19 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/lengths}
+\caption{First-token time, evidence coverage and answer quality as distractors grow (0.5B, M4 Max).}\label{fig:lengths}
+\Description{Three panels showing time, coverage and F1 against context length.}
+\end{figure}
+
+At 16,384 tokens the union saves 19.4\% against dense (ratio 0.806, 0.787--0.822) but only 5.0\% against private reads (0.950, 0.908--0.988); dense moves 192~MiB, private 24~MiB and the union 8.97~MiB. The union's ratio to the uncapped union is 0.965 (0.917--1.007), so there is little evidence for a further latency benefit from constraining admission. The quality result is more striking: capped evidence coverage falls only from 77.60\% to 76.04\%, yet F1 falls 39.58 points ($-45.23$ to $-33.71$), and removing the cap does not help (uncapped F1 falls from 63.80 to 23.35). Coverage cannot distinguish a ranker that dropped critical words from a decoder that cannot use retained evidence at its original distance.
+
+\finding{Compare against the cheaper of a dense read and private sparse reads. Against that baseline the union's full-request saving at 16,384 tokens was about 5\% on the M4 Max and indistinguishable from parity on CUDA (\S\ref{sec:gpu}), far smaller than the saving against a dense read.}
+
+\section{Distance After Retrieval}\label{sec:positions}
+
+We froze a follow-up protocol after observing the length sweep and before running long-context inference on the other 24 SQuAD topics (192 questions, distractors from disjoint QASPER training papers). These topics had been used in earlier short-context work, so this is a within-dataset replication, not a blind test. It specifies one primary comparison on 0.5B; we repeated all conditions on 3B as an exploratory replication with verified identical question IDs, block assignments, evidence and distractors.
+
+\textbf{Design.} First, choose blocks within the first 2,048 tokens; by causality these states cannot see later distractors. Keep the tensors fixed and move the question's starting position from the end of the short context to the end of the 16,384-token context. This isolates distance without changing rank, evidence, keys or values. Next, select four blocks per question from the full 16,384-token context under cap twelve and compare original positions, removing only the trailing gap (the question starts right after its last retained block), closing all gaps (keys also move to consecutive positions after the header, \S\ref{sec:rotation}) and fresh compact prefill. A dense control exposes all context tokens.
+
+\begin{table}[t]
+\caption{Answer F1 under position assignments at 16,384 tokens (M4 Max).}\label{tab:positions}
+\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Positions and visible information & 0.5B & 3B \\
+\midrule
+Short selection, short offset & 59.53 & 72.57 \\
+Same tensors, long offset & 22.40 & 67.44 \\
+Long selection, original positions & 22.63 & 67.42 \\
+Long selection, remove trailing gap & 53.21 & 69.61 \\
+Long selection, close all gaps & 58.96 & 68.57 \\
+Long selection, fresh compact prefill & 61.59 & 69.72 \\
+Full dense attention & 21.04 & 69.23 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/positions}
+\caption{Paired changes in answer F1 with matched topics and selected blocks.}\label{fig:positions}
+\Description{Dot plot of paired F1 changes with intervals for several position interventions on 0.5B and 3B.}
+\end{figure}
+
+\textbf{Primary result.} Closing all gaps on the long selection improves 0.5B by 36.33 F1 points (30.87 to 41.77; seed 973), and all 24 topic means improve (Table~\ref{tab:positions}, Figure~\ref{fig:positions}). Moving only the question in the short-selection control costs 37.13 points ($-42.77$ to $-31.52$), while reranking at the long offset changes F1 by just $+0.23$ ($-1.76$ to $+2.05$). The failure can arise even when retrieval is unchanged. Removing the trailing gap alone adds 30.58 points (23.72 to 37.25); also rotating keys adds 5.75 ($-0.14$ to $+11.70$); fresh prefill is 2.64 points above rotated reuse, with an interval spanning zero.
+
+\textbf{Model dependence.} For 3B, closing all gaps changes F1 by $+1.15$ ($-4.80$ to $+6.88$); the difference in effects is $-35.18$ ($-42.83$ to $-27.88$), and moving only the question costs 3B 5.13 points. Dense attention on 0.5B also performs poorly. The data implicate long-distance use of front-loaded evidence in these checkpoints, not parameter count as such, and imply no universal advantage for changing positions.
+
+\textbf{Is distance from the evidence sufficient?} We moved each padded article from the front to the back of its context, translating block IDs, verifying their contents and recomputing full prefill for each layout (Table~\ref{tab:placement}). Times start after ranking and include reads, position changes and 16 decoding steps.
+
+\begin{table}[t]
+\caption{Article placement with fixed selections (0.5B, M4 Max).}\label{tab:placement}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Serving condition & Front & Back & Front & Back \\
+ & F1 & F1 & ms & ms \\
+\midrule
+Original positions, union & 22.63 & 26.62 & 206.64 & 195.08 \\
+Remove trailing gap, union & 53.21 & 24.33 & 204.39 & 197.47 \\
+Close all gaps, union & 58.96 & 58.21 & 203.57 & 200.54 \\
+Close all gaps, private & 58.96 & 58.21 & 208.06 & 205.54 \\
+Close all gaps, dense read & 58.96 & 58.21 & 247.44 & 239.71 \\
+Fresh compact prefill & 61.59 & 61.80 & 357.26 & 352.75 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Moving the article close to the question does little by itself. At the back, closing all gaps improves F1 by 31.59 points (25.17 to 37.49) whereas removing the trailing gap does not help; on the 136 questions whose selected blocks all lie in the article, the gain is 29.87 (21.76 to 37.26). The three access paths that close gaps return identical strings; union/private time is 0.978 (0.932 to 1.029) at the front and 0.976 (0.935 to 1.016) at the back. We see no large latency penalty for compact positions, though the rotation cost was not isolated.
+
+\textbf{Moving the gap without changing content.} In two post hoc controls, freezing the 2,048-token states, let $H$ be the header, $E$ the retained evidence and $Q$ the question with its continuation; a shift adds 14,336 to every coordinate in a group (Figure~\ref{fig:gap}). Shifting $E$ and $Q$ together preserves their mutual distances but separates both from $H$; even so, 0.5B loses 28.13 points ($-33.01$ to $-23.19$), while 3B changes by $-1.05$ ($-3.73$ to $+1.62$). This rules out a pure question-to-evidence distance explanation for the smaller checkpoint and is consistent with dependence on initial tokens, as in attention sinks~\cite{xiao2024streaming}, without distinguishing system instructions from special tokens in the header. As a numerical control, translating $H$, $E$ and $Q$ together, which cancels exactly in each query--key product, changes mean F1 by $-0.08$ and $-0.04$ points, with three and two changed strings, consistent with mixed-precision perturbation.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/gap}
+\caption{Four coordinate assignments on the same frozen tensors.}\label{fig:gap}
+\Description{Bar chart of F1 for short offset, shifted question, shifted evidence and question, and common shift on two models.}
+\end{figure}
+
+\finding{Before blaming the ranker for long-context quality loss, hold the selected states fixed and move the gap. On the 0.5B checkpoint, closing gaps recovered nearly all of the 37-point loss; on 3B the effect was within noise.}
+
+\section{Replication on a Discrete GPU}\label{sec:gpu}
+
+Both native runs produced the same 512 sampled token IDs across the two ledger conditions; block Jaccard was 0.819 on CUDA versus 0.817 on MPS, and individual oracle recall 81.79\% versus 81.80\%. All timing comparisons below replay the Mac block IDs.
+
+\textbf{A calibrated policy can lose on another machine.} With 32 streams and 64~KiB payloads, the CUDA medians were 189~$\mu$s for union and 277~$\mu$s for dense, whereas the Mac favored dense (Figure~\ref{fig:device}). Even for 8~KiB blocks, increasing concurrency from one to 32 changed the CUDA winner from private gathering to a full copy. Nine of 18 dispatch decisions changed. Reusing the same trace and machine for calibration and evaluation, CUDA-calibrated choices matched the lowest held-out median in all 18 cells, with a summed test median of 6.704~ms versus 7.511~ms for dense (a 10.7\% reduction) and 7.617~ms for the Mac choices applied to CUDA.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/device}
+\caption{Calibrated policy and held-out fetch time on the same Mac trace, per platform.}\label{fig:device}
+\Description{Grid of fastest fetch policy by payload and stream count on MPS and CUDA.}
+\end{figure}
+
+\textbf{Quality with identical block choices.} A device audit checks every question, annotation block and selected ID before comparing quality (Table~\ref{tab:gpuquality}). On CUDA, moving from independent retrieval to cap twelve changes F1 by $-0.32$ for 0.5B ($-2.54$ to $+1.89$) and $-2.28$ for 3B ($-4.23$ to $-0.39$). On 3B, greedy beats pooled by 2.54 ($+0.47$ to $+4.58$) but round robin by only 0.17 ($-1.38$ to $+1.71$); at cap eight round robin leads by 2.03.
+
+\begin{table}[t]
+\caption{Answer F1 on 384 SQuAD questions by stack. GR = greedy minus round robin at cap 12.}\label{tab:gpuquality}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Stack & Dense & Top 4 & Greedy & Pooled & RR & GR \\
+\midrule
+MPS 0.5B & 62.59 & 65.83 & 64.83 & 62.17 & 64.34 & $+$0.49 \\
+CUDA 0.5B & 62.41 & 65.30 & 64.98 & 61.60 & 64.25 & $+$0.73 \\
+MPS 3B & 78.89 & 74.68 & 72.31 & 69.51 & 72.14 & $+$0.17 \\
+CUDA 3B & 78.92 & 74.46 & 72.18 & 69.63 & 72.00 & $+$0.17 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Serving.} The Windows path uses buffered reads on a single descriptor, so the numbers do not measure SSD bandwidth. On the 48 short articles, retrieval alone at cap twelve took 7.40~ms for union, 9.57 for bridging, 13.89 for dense and 16.00 for private (union/dense 0.533, 0.503--0.566). In full serving the union/dense ratio was 0.894 for the first token and 0.994 through 16 positions (0.985--1.008). Table~\ref{tab:gpuserve} repeats the nested length sweep.
+
+\begin{table}[t]
+\caption{CUDA serving with eight streams (ms).}\label{tab:gpuserve}
+\small
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+ & Union & Private & Union & Private & Dense \\
+Context & first & first & total & total & total \\
+\midrule
+Short articles & 54.03 & 63.35 & 609.58 & 619.61 & 613.35 \\
+2,048 tokens & 52.88 & 61.82 & 586.07 & 599.42 & 597.95 \\
+8,192 tokens & 60.05 & 67.44 & 591.81 & 601.32 & 667.06 \\
+16,384 tokens & 68.43 & 76.27 & 610.62 & 615.44 & 739.62 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+At 16,384 tokens the union saves 17.4\% through 16 positions versus a dense read (19.4\% on the Mac). Against private reads the first-token ratio is 0.897 (0.886--0.908) but the full-request ratio is 0.992 (0.980--1.012), closer to parity than the Mac's 0.950; against unrestricted selection it is 1.010 (0.986--1.047).
+
+\textbf{Positions.} F1 drops 40.01 points from 2,048 to 16,384 tokens (39.58 on the Mac). On 0.5B, moving only the question costs 37.27 points (31.60--42.94), shifting evidence and question away from the header 28.23 (23.25--33.15), and a common shift $+0.03$; closing all gaps improves F1 by 36.00 (30.64--41.38) with all 24 topics improving. On 3B the improvement is 0.86 ($-4.73$ to $+6.19$), the difference in model effects $-35.14$ ($-42.53$ to $-28.17$), and the common shift changed three strings and reduced F1 by 0.69 points versus 0.04 on the Mac: exact cancellation in rotary algebra does not guarantee invariant greedy decoding under FP16. After relocating the article to the back, closing gaps improves 0.5B by 32.85 (26.54--38.70), and union/private total time is 0.979 at the front (0.964--0.992) and 0.972 at the back (0.939--0.995). The sign of the saving over private access is thus sensitive to workload and timing protocol.
+
+\section{What Does Coordination Add to a Passive Cache?}\label{sec:pinned}
+
+The file benchmark mixes reading, transfer and rearrangement. To isolate the last two we use page-locked host memory, a preallocated device buffer and the 7B checkpoint on the 24-topic position workload, verifying questions, distractors, evidence and all 32 selected block IDs against the Mac experiment. The 16,384-token cache is 896~MiB. Five methods produce the same decoder-ready layout: \textbf{resident} indexes a hot copy on the GPU; \textbf{private} issues contiguous copies within each stream; \textbf{passive} fetches each missing block individually in first-touch order and keeps it until all streams are served, i.e., an ideal batch-local cache; \textbf{union} sorts distinct IDs and coalesces adjacent misses across streams; \textbf{dense} copies the full context. Both shared methods start empty, serve the same capped selection and never evict, so this comparison isolates coalescing rather than coordinated admission. Transfer plans and device indices are precomputed for all methods, which favors passive with a free mapping and omits union's sorting cost. Each output must equal the resident gather bit for bit; we shuffle five passes per topic and report means of topic medians (Table~\ref{tab:pinned}).
+
+\begin{table}[t]
+\caption{Pinned-memory retrieval (7B NF4, 16,384 tokens, RTX 5080).}\label{tab:pinned}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{One stream} & \multicolumn{3}{c}{Eight streams} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-6}
+Access & MiB & ms & MiB & Copies & ms \\
+\midrule
+Resident & 0 & 0.098 & 0 & 0 & 0.530 \\
+Private & 14 & 0.363 & 112 & 26.54 & 2.466 \\
+Passive & 14 & 0.387 & 41.85 & 11.96 & 1.344 \\
+Union & 14 & 0.390 & 41.85 & 7.42 & 1.339 \\
+Dense & 896 & 16.735 & 896 & 1 & 17.156 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+With one stream, union takes 7.4\% longer than private retrieval: expansion costs something when nothing is shared. At eight streams it saves 62.6\% of the private payload and 45.7\% of retrieval time (ratio 0.543, 0.540--0.545; seed 887). But passive transfers exactly the same bytes; coalescing reduces its copy count by 38\% with a time ratio of 0.996 (0.991--1.001). The results support eliminating duplicate transfers and leave the incremental benefit of coalescing uncertain. A resident copy wins wherever it fits; the 896~MiB cache here would fit on the GPU, so this is a controlled stand-in for an offloaded setting.
+
+\textbf{Do link counters follow the payload?} Replaying the first topic's IDs with synthetic pinned blocks, we sampled NVML PCIe byte counters around each request for 21 randomized passes with idle, resident and known-size controls, differencing 32-bit counters modulo $2^{32}$. On this single topic union and passive fetch eleven blocks (38.5~MiB); median received traffic is 42.120 and 42.127~MiB versus 122.527 for private and 980.033 for dense, a 65.6\% reduction matching the payload. Pure 14, 112 and 896~MiB uploads read 15.314, 122.502 and 980.027~MiB, about 9.4\% above payload; we do not identify the source of the excess. The instantaneous throughput API reported about 90~GiB/s during a sustained upload, above the one-way link limit, so we excluded it.
+
+\textbf{Positions at 7B.} Running all eight questions through 16 positions with the union transfer, original positions give 69.86 F1 (818.7~ms, 139.1~J whole-board), closing all gaps 75.99 (824.2~ms, 139.3~J) and fresh compact prefill 75.10 (1,195.6~ms, 255.4~J). In this exploratory comparison, closing gaps improves F1 by 6.13 points (1.98 to 10.28) and differs from fresh prefill by $+0.89$ ($-2.90$ to $+4.77$). The 7B run changes size, quantization, precision and attention implementation together, so the effect across checkpoints follows no simple ordering by parameter count. The private-to-union saving of 1.13~ms is small beside more than 800~ms of serving time.
+
+\finding{In this synchronous, no-eviction batch, the transfer saving came from deduplication, which an ideal batch-local cache also provides; we could not detect a benefit from coalescing 3.5~MiB blocks.}
+
+\section{Discussion}\label{sec:discussion}
+
+\textbf{Implications.} A shared fetch interface should expose two budgets: how many distinct blocks cross the memory boundary, and how many each decoder consumes. Collapsing them forces every question to read the same list; independent selection forgoes sharing near-substitutes. An optimizer should price the union and measure answer quality separately. A deployment can start with three diagnostics: compare with the cheaper of a dense read and private sparse reads; hold selected IDs fixed and check that changing the access plan preserves outputs; and move a gap across those same states before blaming the ranker. Storage can be shared up to the point where per-stream position changes diverge: if one physical key needs different rotations for two consumers, the implementation must keep the original or rotate during attention. Our implementation uses private gathered tensors.
+
+\textbf{Threats to validity.} Our regime is modest: at most 16,384 tokens, one retrieval per question, 16 decoding steps and eight streams, with a 7B cache that would fit on the GPU; per-step, per-head selection as in Quest-style systems may produce different overlap. The passive cache is unbounded and batch-synchronous, so we did not test eviction or independently arriving sessions, where cooperative scans found active coordination valuable~\cite{zukowski2007cooperative}. Distractors are topic-disjoint research papers placed after the article, which keeps lexical retrieval nearly length-invariant by design. Non-significant differences are not evidence of equivalence; we ran no equivalence tests. Evidence in our long inputs occupies one article amid unrelated research text; we have not tested diffuse multi-hop evidence, learned per-layer routing, independently arriving sessions or sustained multi-tenant contention. The selector is lexical and the models small; we did not compare against a full RetroInfer installation~\cite{chen2026retroinfer}, measure physical NVMe traffic or test million-token inference. The Windows file path is buffered and the Mac path uses F\_NOCACHE, so neither measures media bandwidth. Several analyses, including the pooled comparison and the gap controls, were added after initial results and are exploratory.
+
+\section{Related Work}\label{sec:related}
+
+\textbf{KV offloading and sparse retrieval.} FlexGen~\cite{sheng2023flexgen} offloads weights and KV across GPU, CPU and disk for throughput; InfiniGen~\cite{lee2024infinigen} prefetches the KV entries predicted to matter; RetroInfer~\cite{chen2026retroinfer} couples a vector index with GPU--CPU buffer management, RetrievalAttention~\cite{liu2025retrievalattention} and PQCache~\cite{zhang2025pqcache} use approximate search over offloaded keys, MagicPIG~\cite{chen2025magicpig} samples with LSH and computes part of attention on the CPU, and ShadowKV~\cite{sun2025shadowkv} keeps low-rank keys on the GPU while offloading values. Quest~\cite{tang2024quest}, InfLLM~\cite{xiao2024infllm}, ArkVale~\cite{chen2024arkvale} and ClusterKV~\cite{liu2025clusterkv} select or recall blocks per query, while H2O~\cite{zhang2023h2o} and SnapKV~\cite{li2024snapkv} evict or compress tokens. These systems mostly optimize one request, selecting per step, layer or head at far longer contexts than ours; we study how several requests on the same document share admission and access at a coarser granularity, closer to chunk-level reuse, and isolate position effects from selection.
+
+\textbf{Sharing KV across requests.} PagedAttention~\cite{kwon2023paged}, RadixAttention~\cite{zheng2024sglang}, Hydragen~\cite{juravsky2024hydragen} and ChunkAttention~\cite{ye2024chunkattention} share KV and attention work for common prefixes; CachedAttention~\cite{gao2024cachedattention}, Mooncake~\cite{qin2025mooncake}, CacheGen~\cite{liu2024cachegen} and LMCache~\cite{liu2025lmcache} persist, compress or move KV across tiers; and CacheBlend~\cite{yao2025cacheblend}, EPIC~\cite{hu2025epic}, RAGCache~\cite{jin2025ragcache} and Block-Attention~\cite{ma2025block} reuse cached chunks for retrieval-augmented generation. Our setting assumes the shared context already exists and asks how to coordinate different sparse subsets of it.
+
+\textbf{Positions and long-context use.} RoPE~\cite{su2024roformer} makes attention depend on relative position. StreamingLLM~\cite{xiao2024streaming} assigns cache-relative positions to retained tokens; position interpolation~\cite{chen2023extending}, YaRN~\cite{peng2024yarn} and SelfExtend~\cite{jin2024selfextend} remap positions to extend the usable context; and long-context studies report that models use middle evidence poorly but evidence at the beginning well~\cite{liu2024lost}. Our 0.5B checkpoint failed on front-loaded evidence once sparse retrieval left large position gaps, a different setting from dense long inputs. We measure how much answer quality changes when the same sparse selection is served at different coordinates, with controls that fix the cached tensors.
+
+\textbf{Shared scans and buffer management.} Cooperative and shared scans~\cite{zukowski2007cooperative,harizopoulos2005qpipe,qiao2008scan,unterbrunner2009predictable,giannikis2012shareddb} and multi-query optimization~\cite{sellis1988multiple} amortize I/O across concurrent queries; buffer replacement policies such as LRU-K~\cite{oneil1993lruk} decide what stays resident. Cooperative scans found that active coordination beats passive sharing under buffer pressure and staggered arrivals~\cite{zukowski2007cooperative}; our synchronous, no-eviction setting tests neither, which is consistent with coordination adding little there. Shared admission under a cap resembles greedy view selection under a space budget~\cite{harinarayan1996implementing}, and the crossover between dense and sparse reads is classical access-path selection~\cite{selinger1979access}. Unlike shared scans and multi-query optimization, admission here is lossy: sharing can change answers, and its cost falls on particular questions.
+
+\section{Conclusion}\label{sec:conclusion}
+
+Concurrent questions about one document can share KV retrieval, but the gains must be attributed carefully. A shared admission cap reduced distinct block demand with an uncertain quality cost on 0.5B and a measurable one on 3B; deduplication delivered the transfer saving, which an ideal batch-local cache also captured; and against the cheaper of a dense read and private sparse reads, the union's full-request saving was about 5\% on the M4 Max and indistinguishable from parity on CUDA. The largest quality effect came from positions rather than I/O: closing rotary gaps on fixed selections recovered most of a 37-point loss on the 0.5B checkpoint, an effect within noise on 3B and 6.13 points in an exploratory 7B run. Evaluations of retrieval plans should hold selections fixed, compare against the strongest baseline and test positions separately.
+
+%% TODO(authors): acknowledgments, funding, and any disclosure of AI-assisted writing required by the ACM/VLDB authorship policy.
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{refs}
+
+\end{document}
+\endinput

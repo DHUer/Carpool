@@ -1,0 +1,649 @@
+% Verified bibliography for "Carpool: shared KV retrieval and the cost of distant evidence".
+% Every entry was checked on 2027-01-01 against Crossref (DOI records), the arXiv API,
+% or the publisher's page (USENIX, PMLR, MLSys, ICLR proceedings, vldb.org).
+% DBLP was unreachable (bot wall), so metadata comes from those primary sources.
+
+% ---------------------------------------------------------------------------
+% 1. KV cache management and LLM serving
+% ---------------------------------------------------------------------------
+
+@inproceedings{kwon2023paged,
+  author    = {Woosuk Kwon and Zhuohan Li and Siyuan Zhuang and Ying Sheng and Lianmin Zheng and Cody Hao Yu and Joseph Gonzalez and Hao Zhang and Ion Stoica},
+  title     = {Efficient Memory Management for Large Language Model Serving with {PagedAttention}},
+  booktitle = {Proceedings of the 29th Symposium on Operating Systems Principles (SOSP)},
+  pages     = {611--626},
+  publisher = {ACM},
+  year      = {2023},
+  doi       = {10.1145/3600006.3613165}
+}
+
+@inproceedings{zheng2024sglang,
+  author    = {Lianmin Zheng and Liangsheng Yin and Zhiqiang Xie and Chuyue Sun and Jeff Huang and Cody Yu and Shiyi Cao and Christos Kozyrakis and Ion Stoica and Joseph Gonzalez and Clark Barrett and Ying Sheng},
+  title     = {{SGLang}: Efficient Execution of Structured Language Model Programs},
+  booktitle = {Advances in Neural Information Processing Systems 37 (NeurIPS)},
+  pages     = {62557--62583},
+  year      = {2024},
+  doi       = {10.52202/079017-2000}
+}
+
+@inproceedings{yu2022orca,
+  author    = {Gyeong-In Yu and Joo Seong Jeong and Geon-Woo Kim and Soojeong Kim and Byung-Gon Chun},
+  title     = {Orca: A Distributed Serving System for {Transformer-Based} Generative Models},
+  booktitle = {16th USENIX Symposium on Operating Systems Design and Implementation (OSDI)},
+  pages     = {521--538},
+  publisher = {USENIX Association},
+  year      = {2022}
+}
+
+@inproceedings{sheng2023flexgen,
+  author    = {Ying Sheng and Lianmin Zheng and Binhang Yuan and Zhuohan Li and Max Ryabinin and Beidi Chen and Percy Liang and Christopher R{\'e} and Ion Stoica and Ce Zhang},
+  title     = {{FlexGen}: High-Throughput Generative Inference of Large Language Models with a Single {GPU}},
+  booktitle = {Proceedings of the 40th International Conference on Machine Learning (ICML)},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {202},
+  pages     = {31094--31116},
+  publisher = {PMLR},
+  year      = {2023}
+}
+
+@inproceedings{aminabadi2022deepspeed,
+  author    = {Reza Yazdani Aminabadi and Samyam Rajbhandari and Ammar Ahmad Awan and Cheng Li and Du Li and Elton Zheng and Olatunji Ruwase and Shaden Smith and Minjia Zhang and Jeff Rasley and Yuxiong He},
+  title     = {{DeepSpeed-Inference}: Enabling Efficient Inference of Transformer Models at Unprecedented Scale},
+  booktitle = {SC22: International Conference for High Performance Computing, Networking, Storage and Analysis},
+  pages     = {1--15},
+  publisher = {IEEE},
+  year      = {2022},
+  doi       = {10.1109/SC41404.2022.00051}
+}
+
+@article{holmes2024fastgen,
+  author    = {Connor Holmes and Masahiro Tanaka and Michael Wyatt and Ammar Ahmad Awan and Jeff Rasley and Samyam Rajbhandari and Reza Yazdani Aminabadi and Heyang Qin and Arash Bakhtiari and Lev Kurilenko and Yuxiong He},
+  title     = {{DeepSpeed-FastGen}: High-throughput Text Generation for {LLMs} via {MII} and {DeepSpeed-Inference}},
+  journal   = {arXiv preprint arXiv:2401.08671},
+  year      = {2024}
+}
+
+@inproceedings{qin2025mooncake,
+  author    = {Ruoyu Qin and Zheming Li and Weiran He and Jialei Cui and Feng Ren and Mingxing Zhang and Yongwei Wu and Weimin Zheng and Xinran Xu},
+  title     = {Mooncake: Trading More Storage for Less Computation --- A {KVCache-centric} Architecture for Serving {LLM} Chatbot},
+  booktitle = {23rd USENIX Conference on File and Storage Technologies (FAST)},
+  pages     = {155--170},
+  publisher = {USENIX Association},
+  year      = {2025}
+}
+
+@inproceedings{gao2024cachedattention,
+  author    = {Bin Gao and Zhuomin He and Puru Sharma and Qingxuan Kang and Djordje Jevdjic and Junbo Deng and Xingkun Yang and Zhou Yu and Pengfei Zuo},
+  title     = {{Cost-Efficient} Large Language Model Serving for Multi-turn Conversations with {CachedAttention}},
+  booktitle = {2024 USENIX Annual Technical Conference (USENIX ATC)},
+  pages     = {111--126},
+  publisher = {USENIX Association},
+  year      = {2024}
+}
+
+@article{liu2025lmcache,
+  author    = {Yuhan Liu and Yihua Cheng and Jiayi Yao and Yuwei An and Xiaokun Chen and Shaoting Feng and Yuyang Huang and Samuel Shen and Rui Zhang and Kuntai Du and Junchen Jiang},
+  title     = {{LMCache}: An Efficient {KV} Cache Layer for Enterprise-Scale {LLM} Inference},
+  journal   = {arXiv preprint arXiv:2510.09665},
+  year      = {2025}
+}
+
+@inproceedings{liu2024cachegen,
+  author    = {Yuhan Liu and Hanchen Li and Yihua Cheng and Siddhant Ray and Yuyang Huang and Qizheng Zhang and Kuntai Du and Jiayi Yao and Shan Lu and Ganesh Ananthanarayanan and Michael Maire and Henry Hoffmann and Ari Holtzman and Junchen Jiang},
+  title     = {{CacheGen}: {KV} Cache Compression and Streaming for Fast Large Language Model Serving},
+  booktitle = {Proceedings of the ACM SIGCOMM 2024 Conference},
+  pages     = {38--56},
+  publisher = {ACM},
+  year      = {2024},
+  doi       = {10.1145/3651890.3672274}
+}
+
+@article{lin2024infinite,
+  author    = {Bin Lin and Chen Zhang and Tao Peng and Hanyu Zhao and Wencong Xiao and Minmin Sun and Anmin Liu and Zhipeng Zhang and Lanbo Li and Xiafei Qiu and Shen Li and Zhigang Ji and Tao Xie and Yong Li and Wei Lin},
+  title     = {{Infinite-LLM}: Efficient {LLM} Service for Long Context with {DistAttention} and Distributed {KVCache}},
+  journal   = {arXiv preprint arXiv:2401.02669},
+  year      = {2024}
+}
+
+@inproceedings{sun2024llumnix,
+  author    = {Biao Sun and Ziming Huang and Hanyu Zhao and Wencong Xiao and Xinyi Zhang and Yong Li and Wei Lin},
+  title     = {Llumnix: Dynamic Scheduling for Large Language Model Serving},
+  booktitle = {18th USENIX Symposium on Operating Systems Design and Implementation (OSDI)},
+  pages     = {173--191},
+  publisher = {USENIX Association},
+  year      = {2024}
+}
+
+@inproceedings{zhong2024distserve,
+  author    = {Yinmin Zhong and Shengyu Liu and Junda Chen and Jianbo Hu and Yibo Zhu and Xuanzhe Liu and Xin Jin and Hao Zhang},
+  title     = {{DistServe}: Disaggregating Prefill and Decoding for Goodput-optimized Large Language Model Serving},
+  booktitle = {18th USENIX Symposium on Operating Systems Design and Implementation (OSDI)},
+  pages     = {193--210},
+  publisher = {USENIX Association},
+  year      = {2024}
+}
+
+@inproceedings{lee2024infinigen,
+  author    = {Wonbeom Lee and Jungi Lee and Junghwan Seo and Jaewoong Sim},
+  title     = {{InfiniGen}: Efficient Generative Inference of Large Language Models with Dynamic {KV} Cache Management},
+  booktitle = {18th USENIX Symposium on Operating Systems Design and Implementation (OSDI)},
+  pages     = {155--172},
+  publisher = {USENIX Association},
+  year      = {2024}
+}
+
+@inproceedings{yu2025pensieve,
+  author    = {Lingfan Yu and Jinkun Lin and Jinyang Li},
+  title     = {Stateful Large Language Model Serving with {Pensieve}},
+  booktitle = {Proceedings of the Twentieth European Conference on Computer Systems (EuroSys)},
+  pages     = {144--158},
+  publisher = {ACM},
+  year      = {2025},
+  doi       = {10.1145/3689031.3696086}
+}
+
+@article{juravsky2024hydragen,
+  author    = {Jordan Juravsky and Bradley Brown and Ryan Ehrlich and Daniel Y. Fu and Christopher R{\'e} and Azalia Mirhoseini},
+  title     = {Hydragen: High-Throughput {LLM} Inference with Shared Prefixes},
+  journal   = {arXiv preprint arXiv:2402.05099},
+  year      = {2024}
+}
+
+@inproceedings{ye2024chunkattention,
+  author    = {Lu Ye and Ze Tao and Yong Huang and Yang Li},
+  title     = {{ChunkAttention}: Efficient Self-Attention with Prefix-Aware {KV} Cache and Two-Phase Partition},
+  booktitle = {Proceedings of the 62nd Annual Meeting of the Association for Computational Linguistics (ACL), Volume 1: Long Papers},
+  pages     = {11608--11620},
+  year      = {2024},
+  doi       = {10.18653/v1/2024.acl-long.623}
+}
+
+@inproceedings{gim2024prompt,
+  author    = {In Gim and Guojun Chen and Seung-seob Lee and Nikhil Sarda and Anurag Khandelwal and Lin Zhong},
+  title     = {Prompt Cache: Modular Attention Reuse for Low-Latency Inference},
+  booktitle = {Proceedings of Machine Learning and Systems (MLSys)},
+  volume    = {6},
+  pages     = {325--338},
+  year      = {2024}
+}
+
+@inproceedings{srivatsa2025preble,
+  author    = {Vikranth Srivatsa and Zijian He and Reyna Abhyankar and Dongming Li and Yiying Zhang},
+  title     = {Preble: Efficient Distributed Prompt Scheduling for {LLM} Serving},
+  booktitle = {The Thirteenth International Conference on Learning Representations (ICLR)},
+  year      = {2025}
+}
+
+@article{hu2024memserve,
+  author    = {Cunchen Hu and Heyang Huang and Junhao Hu and Jiang Xu and Xusheng Chen and Tao Xie and Chenxi Wang and Sa Wang and Yungang Bao and Ninghui Sun and Yizhou Shan},
+  title     = {{MemServe}: Context Caching for Disaggregated {LLM} Serving with Elastic Memory Pool},
+  journal   = {arXiv preprint arXiv:2406.17565},
+  year      = {2024}
+}
+
+% ---------------------------------------------------------------------------
+% 2. Sparse attention, KV eviction and KV retrieval
+% ---------------------------------------------------------------------------
+
+@inproceedings{tang2024quest,
+  author    = {Jiaming Tang and Yilong Zhao and Kan Zhu and Guangxuan Xiao and Baris Kasikci and Song Han},
+  title     = {{QUEST}: Query-Aware Sparsity for Efficient Long-Context {LLM} Inference},
+  booktitle = {Proceedings of the 41st International Conference on Machine Learning (ICML)},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {235},
+  pages     = {47901--47911},
+  publisher = {PMLR},
+  year      = {2024}
+}
+
+@inproceedings{zhang2023h2o,
+  author    = {Zhenyu Zhang and Ying Sheng and Tianyi Zhou and Tianlong Chen and Lianmin Zheng and Ruisi Cai and Zhao Song and Yuandong Tian and Christopher R{\'e} and Clark Barrett and Zhangyang Wang and Beidi Chen},
+  title     = {{H2O}: Heavy-Hitter Oracle for Efficient Generative Inference of Large Language Models},
+  booktitle = {Advances in Neural Information Processing Systems 36 (NeurIPS)},
+  pages     = {34661--34710},
+  year      = {2023},
+  doi       = {10.52202/075280-1506}
+}
+
+@inproceedings{li2024snapkv,
+  author    = {Yuhong Li and Yingbing Huang and Bowen Yang and Bharat Venkitesh and Acyr Locatelli and Hanchen Ye and Tianle Cai and Patrick Lewis and Deming Chen},
+  title     = {{SnapKV}: {LLM} Knows What You are Looking for Before Generation},
+  booktitle = {Advances in Neural Information Processing Systems 37 (NeurIPS)},
+  pages     = {22947--22970},
+  year      = {2024},
+  doi       = {10.52202/079017-0722}
+}
+
+@inproceedings{liu2023scissorhands,
+  author    = {Zichang Liu and Aditya Desai and Fangshuo Liao and Weitao Wang and Victor Xie and Zhaozhuo Xu and Anastasios Kyrillidis and Anshumali Shrivastava},
+  title     = {Scissorhands: Exploiting the Persistence of Importance Hypothesis for {LLM} {KV} Cache Compression at Test Time},
+  booktitle = {Advances in Neural Information Processing Systems 36 (NeurIPS)},
+  pages     = {52342--52364},
+  year      = {2023},
+  doi       = {10.52202/075280-2279}
+}
+
+@inproceedings{xiao2024streaming,
+  author    = {Guangxuan Xiao and Yuandong Tian and Beidi Chen and Song Han and Mike Lewis},
+  title     = {Efficient Streaming Language Models with Attention Sinks},
+  booktitle = {The Twelfth International Conference on Learning Representations (ICLR)},
+  year      = {2024}
+}
+
+@inproceedings{xiao2024infllm,
+  author    = {Chaojun Xiao and Pengle Zhang and Xu Han and Guangxuan Xiao and Yankai Lin and Zhengyan Zhang and Zhiyuan Liu and Maosong Sun},
+  title     = {{InfLLM}: Training-Free Long-Context Extrapolation for {LLMs} with an Efficient Context Memory},
+  booktitle = {Advances in Neural Information Processing Systems 37 (NeurIPS)},
+  pages     = {119638--119661},
+  year      = {2024},
+  doi       = {10.52202/079017-3801}
+}
+
+@inproceedings{liu2025retrievalattention,
+  author    = {Di Liu and Meng Chen and Baotong Lu and Huiqiang Jiang and Zhenhua Han and Qianxi Zhang and Qi Chen and Chengruidong Zhang and Bailu Ding and Kai Zhang and Chen Chen and Fan Yang and Yuqing Yang and Lili Qiu},
+  title     = {{RetrievalAttention}: Accelerating Long-Context {LLM} Inference via Vector Retrieval},
+  booktitle = {Advances in Neural Information Processing Systems 38 (NeurIPS)},
+  pages     = {60539--60566},
+  year      = {2025},
+  doi       = {10.52202/085713-1816}
+}
+
+@article{chen2026retroinfer,
+  author    = {Yaoqi Chen and Jinkai Zhang and Baotong Lu and Qianxi Zhang and Chengruidong Zhang and Jing Liu and Jingjia Luo and Di Liu and Huiqiang Jiang and Qi Chen and Bailu Ding and Xiao Yan and Jiawei Jiang and Chen Chen and Mingxing Zhang and Cheng Li and Yuqing Yang and Fan Yang and Mao Yang},
+  title     = {{RetroInfer}: A Vector Storage Engine for Scalable Long-Context {LLM} Inference},
+  journal   = {Proceedings of the VLDB Endowment},
+  volume    = {19},
+  number    = {5},
+  pages     = {1016--1031},
+  year      = {2026},
+  doi       = {10.14778/3796195.3796212}
+}
+
+@inproceedings{chen2025magicpig,
+  author    = {Zhuoming Chen and Ranajoy Sadhukhan and Zihao Ye and Yang Zhou and Jianyu Zhang and Niklas Nolte and Yuandong Tian and Matthijs Douze and L{\'e}on Bottou and Zhihao Jia and Beidi Chen},
+  title     = {{MagicPIG}: {LSH} Sampling for Efficient {LLM} Generation},
+  booktitle = {The Thirteenth International Conference on Learning Representations (ICLR)},
+  year      = {2025}
+}
+
+@inproceedings{sun2025shadowkv,
+  author    = {Hanshi Sun and Li-Wen Chang and Wenlei Bao and Size Zheng and Ningxin Zheng and Xin Liu and Harry Dong and Yuejie Chi and Beidi Chen},
+  title     = {{ShadowKV}: {KV} Cache in Shadows for High-Throughput Long-Context {LLM} Inference},
+  booktitle = {Proceedings of the 42nd International Conference on Machine Learning (ICML)},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {267},
+  pages     = {57355--57373},
+  publisher = {PMLR},
+  year      = {2025}
+}
+
+@article{zhang2025pqcache,
+  author    = {Hailin Zhang and Xiaodong Ji and Yilin Chen and Fangcheng Fu and Xupeng Miao and Xiaonan Nie and Weipeng Chen and Bin Cui},
+  title     = {{PQCache}: Product Quantization-based {KVCache} for Long Context {LLM} Inference},
+  journal   = {Proceedings of the ACM on Management of Data (SIGMOD)},
+  volume    = {3},
+  number    = {3},
+  pages     = {1--30},
+  year      = {2025},
+  doi       = {10.1145/3725338}
+}
+
+@inproceedings{liu2025clusterkv,
+  author    = {Guangda Liu and Chengwei Li and Jieru Zhao and Chenqi Zhang and Minyi Guo},
+  title     = {{ClusterKV}: Manipulating {LLM} {KV} Cache in Semantic Space for Recallable Compression},
+  booktitle = {2025 62nd ACM/IEEE Design Automation Conference (DAC)},
+  pages     = {1--7},
+  publisher = {IEEE},
+  year      = {2025},
+  doi       = {10.1109/DAC63849.2025.11132479}
+}
+
+@inproceedings{chen2024arkvale,
+  author    = {Renze Chen and Zhuofeng Wang and Beiquan Cao and Tong Wu and Size Zheng and Xiuhong Li and Xuechao Wei and Shengen Yan and Meng Li and Yun Liang},
+  title     = {{ArkVale}: Efficient Generative {LLM} Inference with Recallable Key-Value Eviction},
+  booktitle = {Advances in Neural Information Processing Systems 37 (NeurIPS)},
+  pages     = {113134--113155},
+  year      = {2024},
+  doi       = {10.52202/079017-3595}
+}
+
+@inproceedings{singhania2024loki,
+  author    = {Prajwal Singhania and Siddharth Singh and Shwai He and Soheil Feizi and Abhinav Bhatele},
+  title     = {Loki: Low-rank Keys for Efficient Sparse Attention},
+  booktitle = {Advances in Neural Information Processing Systems 37 (NeurIPS)},
+  pages     = {16692--16723},
+  year      = {2024},
+  doi       = {10.52202/079017-0532}
+}
+
+@article{yang2024double,
+  author    = {Shuo Yang and Ying Sheng and Joseph E. Gonzalez and Ion Stoica and Lianmin Zheng},
+  title     = {Post-Training Sparse Attention with Double Sparsity},
+  journal   = {arXiv preprint arXiv:2408.07092},
+  year      = {2024}
+}
+
+@inproceedings{wu2025tokenselect,
+  author    = {Wei Wu and Zhuoshi Pan and Kun Fu and Chao Wang and Liyi Chen and Yunchu Bai and Tianfu Wang and Zheng Wang and Hui Xiong},
+  title     = {{TokenSelect}: Efficient Long-Context Inference and Length Extrapolation for {LLMs} via Dynamic Token-Level {KV} Cache Selection},
+  booktitle = {Proceedings of the 2025 Conference on Empirical Methods in Natural Language Processing (EMNLP)},
+  pages     = {21275--21292},
+  year      = {2025},
+  doi       = {10.18653/v1/2025.emnlp-main.1079}
+}
+
+@inproceedings{jiang2024minference,
+  author    = {Huiqiang Jiang and Yucheng Li and Chengruidong Zhang and Qianhui Wu and Xufang Luo and Surin Ahn and Zhenhua Han and Amir Abdi and Dongsheng Li and Chin-Yew Lin and Yuqing Yang and Lili Qiu},
+  title     = {{MInference} 1.0: Accelerating Pre-filling for Long-Context {LLMs} via Dynamic Sparse Attention},
+  booktitle = {Advances in Neural Information Processing Systems 37 (NeurIPS)},
+  pages     = {52481--52515},
+  year      = {2024},
+  doi       = {10.52202/079017-1663}
+}
+
+@inproceedings{xiao2025duoattention,
+  author    = {Guangxuan Xiao and Jiaming Tang and Jingwei Zuo and Junxian Guo and Shang Yang and Haotian Tang and Yao Fu and Song Han},
+  title     = {{DuoAttention}: Efficient Long-Context {LLM} Inference with Retrieval and Streaming Heads},
+  booktitle = {The Thirteenth International Conference on Learning Representations (ICLR)},
+  year      = {2025}
+}
+
+@inproceedings{ribar2024sparq,
+  author    = {Luka Ribar and Ivan Chelombiev and Luke Hudlass-Galley and Charlie Blake and Carlo Luschi and Douglas Orr},
+  title     = {{SparQ} Attention: Bandwidth-Efficient {LLM} Inference},
+  booktitle = {Proceedings of the 41st International Conference on Machine Learning (ICML)},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {235},
+  pages     = {42558--42583},
+  publisher = {PMLR},
+  year      = {2024}
+}
+
+@inproceedings{liu2024kivi,
+  author    = {Zirui Liu and Jiayi Yuan and Hongye Jin and Shaochen Zhong and Zhaozhuo Xu and Vladimir Braverman and Beidi Chen and Xia Hu},
+  title     = {{KIVI}: A Tuning-Free Asymmetric 2bit Quantization for {KV} Cache},
+  booktitle = {Proceedings of the 41st International Conference on Machine Learning (ICML)},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {235},
+  pages     = {32332--32344},
+  publisher = {PMLR},
+  year      = {2024}
+}
+
+% ---------------------------------------------------------------------------
+% 3. RAG KV reuse, positional encoding and long-context position effects
+% ---------------------------------------------------------------------------
+
+@inproceedings{yao2025cacheblend,
+  author    = {Jiayi Yao and Hanchen Li and Yuhan Liu and Siddhant Ray and Yihua Cheng and Qizheng Zhang and Kuntai Du and Shan Lu and Junchen Jiang},
+  title     = {{CacheBlend}: Fast Large Language Model Serving for {RAG} with Cached Knowledge Fusion},
+  booktitle = {Proceedings of the Twentieth European Conference on Computer Systems (EuroSys)},
+  pages     = {94--109},
+  publisher = {ACM},
+  year      = {2025},
+  doi       = {10.1145/3689031.3696098}
+}
+
+@inproceedings{hu2025epic,
+  author    = {Junhao Hu and Wenrui Huang and Weidong Wang and Haoyi Wang and Tiancheng Hu and Zhang Qin and Hao Feng and Xusheng Chen and Yizhou Shan and Tao Xie},
+  title     = {{EPIC}: Efficient Position-Independent Caching for Serving Large Language Models},
+  booktitle = {Proceedings of the 42nd International Conference on Machine Learning (ICML)},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {267},
+  pages     = {24391--24402},
+  publisher = {PMLR},
+  year      = {2025}
+}
+
+@article{jin2025ragcache,
+  author    = {Chao Jin and Zili Zhang and Xuanlin Jiang and Fangyue Liu and Shufan Liu and Xuanzhe Liu and Xin Jin},
+  title     = {{RAGCache}: Efficient Knowledge Caching for Retrieval-Augmented Generation},
+  journal   = {ACM Transactions on Computer Systems},
+  volume    = {44},
+  number    = {1},
+  pages     = {1--27},
+  year      = {2025},
+  doi       = {10.1145/3768628}
+}
+
+@inproceedings{lu2025turborag,
+  author    = {Songshuo Lu and Hua Wang and Yutian Rong and Zhi Chen and Yaohua Tang},
+  title     = {{TurboRAG}: Accelerating Retrieval-Augmented Generation with Precomputed {KV} Caches for Chunked Text},
+  booktitle = {Proceedings of the 2025 Conference on Empirical Methods in Natural Language Processing (EMNLP)},
+  pages     = {6599--6612},
+  year      = {2025},
+  doi       = {10.18653/v1/2025.emnlp-main.334}
+}
+
+@inproceedings{ma2025block,
+  author    = {Dongyang Ma and Yan Wang and Tian Lan},
+  title     = {{Block-Attention} for Efficient Prefilling},
+  booktitle = {The Thirteenth International Conference on Learning Representations (ICLR)},
+  year      = {2025}
+}
+
+@article{su2024roformer,
+  author    = {Jianlin Su and Murtadha Ahmed and Yu Lu and Shengfeng Pan and Wen Bo and Yunfeng Liu},
+  title     = {{RoFormer}: Enhanced Transformer with Rotary Position Embedding},
+  journal   = {Neurocomputing},
+  volume    = {568},
+  pages     = {127063},
+  year      = {2024},
+  doi       = {10.1016/j.neucom.2023.127063}
+}
+
+@article{chen2023extending,
+  author    = {Shouyuan Chen and Sherman Wong and Liangjian Chen and Yuandong Tian},
+  title     = {Extending Context Window of Large Language Models via Positional Interpolation},
+  journal   = {arXiv preprint arXiv:2306.15595},
+  year      = {2023}
+}
+
+@inproceedings{peng2024yarn,
+  author    = {Bowen Peng and Jeffrey Quesnelle and Honglu Fan and Enrico Shippole},
+  title     = {{YaRN}: Efficient Context Window Extension of Large Language Models},
+  booktitle = {The Twelfth International Conference on Learning Representations (ICLR)},
+  year      = {2024}
+}
+
+@inproceedings{jin2024selfextend,
+  author    = {Hongye Jin and Xiaotian Han and Jingfeng Yang and Zhimeng Jiang and Zirui Liu and Chia-Yuan Chang and Huiyuan Chen and Xia Hu},
+  title     = {{LLM} Maybe {LongLM}: {SelfExtend} {LLM} Context Window Without Tuning},
+  booktitle = {Proceedings of the 41st International Conference on Machine Learning (ICML)},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {235},
+  pages     = {22099--22114},
+  publisher = {PMLR},
+  year      = {2024}
+}
+
+@inproceedings{lu2024longheads,
+  author    = {Yi Lu and Xin Zhou and Wei He and Jun Zhao and Tao Ji and Tao Gui and Qi Zhang and Xuanjing Huang},
+  title     = {{LongHeads}: Multi-Head Attention is Secretly a Long Context Processor},
+  booktitle = {Findings of the Association for Computational Linguistics: EMNLP 2024},
+  pages     = {7136--7148},
+  year      = {2024},
+  doi       = {10.18653/v1/2024.findings-emnlp.417}
+}
+
+@article{liu2024lost,
+  author    = {Nelson F. Liu and Kevin Lin and John Hewitt and Ashwin Paranjape and Michele Bevilacqua and Fabio Petroni and Percy Liang},
+  title     = {Lost in the Middle: How Language Models Use Long Contexts},
+  journal   = {Transactions of the Association for Computational Linguistics},
+  volume    = {12},
+  pages     = {157--173},
+  year      = {2024},
+  doi       = {10.1162/tacl_a_00638}
+}
+
+% ---------------------------------------------------------------------------
+% 4. Database and storage analogues
+% ---------------------------------------------------------------------------
+
+@inproceedings{zukowski2007cooperative,
+  author    = {Marcin Zukowski and S{\'a}ndor H{\'e}man and Niels Nes and Peter Boncz},
+  title     = {Cooperative Scans: Dynamic Bandwidth Sharing in a {DBMS}},
+  booktitle = {Proceedings of the 33rd International Conference on Very Large Data Bases (VLDB)},
+  pages     = {723--734},
+  publisher = {VLDB Endowment},
+  year      = {2007}
+}
+
+@inproceedings{harizopoulos2005qpipe,
+  author    = {Stavros Harizopoulos and Vladislav Shkapenyuk and Anastassia Ailamaki},
+  title     = {{QPipe}: A Simultaneously Pipelined Relational Query Engine},
+  booktitle = {Proceedings of the 2005 ACM SIGMOD International Conference on Management of Data},
+  pages     = {383--394},
+  publisher = {ACM},
+  year      = {2005},
+  doi       = {10.1145/1066157.1066201}
+}
+
+@article{giannikis2012shareddb,
+  author    = {Georgios Giannikis and Gustavo Alonso and Donald Kossmann},
+  title     = {{SharedDB}: Killing One Thousand Queries With One Stone},
+  journal   = {Proceedings of the VLDB Endowment},
+  volume    = {5},
+  number    = {6},
+  pages     = {526--537},
+  year      = {2012},
+  doi       = {10.14778/2168651.2168654}
+}
+
+@article{unterbrunner2009predictable,
+  author    = {Philipp Unterbrunner and Georgios Giannikis and Gustavo Alonso and Dietmar Fauser and Donald Kossmann},
+  title     = {Predictable Performance for Unpredictable Workloads},
+  journal   = {Proceedings of the VLDB Endowment},
+  volume    = {2},
+  number    = {1},
+  pages     = {706--717},
+  year      = {2009},
+  doi       = {10.14778/1687627.1687707}
+}
+
+@article{qiao2008scan,
+  author    = {Lin Qiao and Vijayshankar Raman and Frederick Reiss and Peter J. Haas and Guy M. Lohman},
+  title     = {Main-Memory Scan Sharing for Multi-Core {CPUs}},
+  journal   = {Proceedings of the VLDB Endowment},
+  volume    = {1},
+  number    = {1},
+  pages     = {610--621},
+  year      = {2008},
+  doi       = {10.14778/1453856.1453924}
+}
+
+@inproceedings{oneil1993lruk,
+  author    = {Elizabeth J. O'Neil and Patrick E. O'Neil and Gerhard Weikum},
+  title     = {The {LRU-K} Page Replacement Algorithm for Database Disk Buffering},
+  booktitle = {Proceedings of the 1993 ACM SIGMOD International Conference on Management of Data},
+  pages     = {297--306},
+  publisher = {ACM},
+  year      = {1993},
+  doi       = {10.1145/170035.170081}
+}
+
+@article{sellis1988multiple,
+  author    = {Timos K. Sellis},
+  title     = {Multiple-Query Optimization},
+  journal   = {ACM Transactions on Database Systems},
+  volume    = {13},
+  number    = {1},
+  pages     = {23--52},
+  year      = {1988},
+  doi       = {10.1145/42201.42203}
+}
+
+@article{mattson1970evaluation,
+  author    = {R. L. Mattson and J. Gecsei and D. R. Slutz and I. L. Traiger},
+  title     = {Evaluation Techniques for Storage Hierarchies},
+  journal   = {IBM Systems Journal},
+  volume    = {9},
+  number    = {2},
+  pages     = {78--117},
+  year      = {1970},
+  doi       = {10.1147/sj.92.0078}
+}
+
+% ---------------------------------------------------------------------------
+% 5. Theory and statistics
+% ---------------------------------------------------------------------------
+
+@article{nemhauser1978analysis,
+  author    = {G. L. Nemhauser and L. A. Wolsey and M. L. Fisher},
+  title     = {An Analysis of Approximations for Maximizing Submodular Set Functions---{I}},
+  journal   = {Mathematical Programming},
+  volume    = {14},
+  number    = {1},
+  pages     = {265--294},
+  year      = {1978},
+  doi       = {10.1007/BF01588971}
+}
+
+@article{efron1979bootstrap,
+  author    = {B. Efron},
+  title     = {Bootstrap Methods: Another Look at the Jackknife},
+  journal   = {The Annals of Statistics},
+  volume    = {7},
+  number    = {1},
+  pages     = {1--26},
+  year      = {1979},
+  doi       = {10.1214/aos/1176344552}
+}
+
+% ---------------------------------------------------------------------------
+% 6. Datasets, models and retrieval scoring
+% ---------------------------------------------------------------------------
+
+@inproceedings{rajpurkar2016squad,
+  author    = {Pranav Rajpurkar and Jian Zhang and Konstantin Lopyrev and Percy Liang},
+  title     = {{SQuAD}: 100,000+ Questions for Machine Comprehension of Text},
+  booktitle = {Proceedings of the 2016 Conference on Empirical Methods in Natural Language Processing (EMNLP)},
+  pages     = {2383--2392},
+  year      = {2016},
+  doi       = {10.18653/v1/D16-1264}
+}
+
+@inproceedings{dasigi2021qasper,
+  author    = {Pradeep Dasigi and Kyle Lo and Iz Beltagy and Arman Cohan and Noah A. Smith and Matt Gardner},
+  title     = {A Dataset of Information-Seeking Questions and Answers Anchored in Research Papers},
+  booktitle = {Proceedings of the 2021 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies (NAACL-HLT)},
+  pages     = {4599--4610},
+  year      = {2021},
+  doi       = {10.18653/v1/2021.naacl-main.365}
+}
+
+@article{yang2024qwen25,
+  author    = {{Qwen Team} and An Yang and Baosong Yang and Beichen Zhang and Binyuan Hui and Bo Zheng and Bowen Yu and Chengyuan Li and Dayiheng Liu and Fei Huang and Haoran Wei and Huan Lin and Jian Yang and Jianhong Tu and Jianwei Zhang and Jianxin Yang and Jiaxi Yang and Jingren Zhou and Junyang Lin and Kai Dang and Keming Lu and Keqin Bao and Kexin Yang and Le Yu and Mei Li and Mingfeng Xue and Pei Zhang and Qin Zhu and Rui Men and Runji Lin and Tianhao Li and Tianyi Tang and Tingyu Xia and Xingzhang Ren and Xuancheng Ren and Yang Fan and Yang Su and Yichang Zhang and Yu Wan and Yuqiong Liu and Zeyu Cui and Zhenru Zhang and Zihan Qiu},
+  title     = {{Qwen2.5} Technical Report},
+  journal   = {arXiv preprint arXiv:2412.15115},
+  year      = {2024}
+}
+
+@article{robertson2009bm25,
+  author    = {Stephen Robertson and Hugo Zaragoza},
+  title     = {The Probabilistic Relevance Framework: {BM25} and Beyond},
+  journal   = {Foundations and Trends in Information Retrieval},
+  volume    = {3},
+  number    = {4},
+  pages     = {333--389},
+  year      = {2009},
+  doi       = {10.1561/1500000019}
+}
+
+@inproceedings{harinarayan1996implementing,
+  author    = {Venky Harinarayan and Anand Rajaraman and Jeffrey D. Ullman},
+  title     = {Implementing Data Cubes Efficiently},
+  booktitle = {Proceedings of the 1996 ACM SIGMOD International Conference on Management of Data},
+  pages     = {205--216},
+  year      = {1996},
+  doi       = {10.1145/233269.233333}
+}
+
+@inproceedings{selinger1979access,
+  author    = {Patricia G. Selinger and Morton M. Astrahan and Donald D. Chamberlin and Raymond A. Lorie and Thomas G. Price},
+  title     = {Access Path Selection in a Relational Database Management System},
+  booktitle = {Proceedings of the 1979 ACM SIGMOD International Conference on Management of Data},
+  pages     = {23--34},
+  year      = {1979},
+  doi       = {10.1145/582095.582099}
+}
