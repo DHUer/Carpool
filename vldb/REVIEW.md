@@ -11,7 +11,7 @@ Consensus strengths:
 - Frozen-tensor position controls.
 - Strongest-baseline framing.
 - Honest null results.
-- About 450 numbers audited against PAPER.md with no copied-value mismatches.
+- About 450 numbers audited against the earlier Markdown manuscript with no copied-value mismatches.
 
 ### Fixed in this revision (text only)
 - **Corrected statements that contradicted the intervals:**
