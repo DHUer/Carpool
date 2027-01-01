@@ -62,7 +62,7 @@ src=['''
 #let ink = rgb("#152e45")
 #let accent = rgb("#006960")
 #set document(title: %s)
-#set text(font: "Libertinus Serif", size: 11pt, fill: ink, lang: "en")
+#set text(font: "Libertinus Serif", size: 10.8pt, fill: ink, lang: "en")
 #set par(justify: true, leading: 0.61em, spacing: 0.78em)
 #set page(paper: "us-letter", margin: (top: 0.88in, bottom: 0.83in, x: 0.88in),
   header: context [#text(9pt, fill: accent, weight: "bold", %s) #h(1fr) #text(8pt, tracking: 0.7pt)[DATABASE SYSTEMS   /   RESEARCH DRAFT]

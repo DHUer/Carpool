@@ -1,0 +1,24 @@
+parallel sample IDs changed 0
+distinct sample IDs changed 0
+policy changes 9
+independent 53121.9
+union 8650.518750000001
+dense 7511.28125
+chosen_us 6703.98125
+best_us 6703.98125
+Mac choices on GPU 7617.25
+squad-rtx5080 dense Mac, CUDA F1 [0.62591 0.62408] changed question F1 6 delta -0.00183 [-0.00581  0.00169]
+squad-rtx5080 individual Mac, CUDA F1 [0.65831 0.653  ] changed question F1 8 delta -0.00531 [-0.01296  0.00081]
+squad-rtx5080 cap12 Mac, CUDA F1 [0.64827 0.6498 ] changed question F1 4 delta 0.00152 [-0.00097  0.00495]
+squad-rtx5080 cap8 Mac, CUDA F1 [0.58967 0.59165] changed question F1 2 delta 0.00198 [0.      0.00519]
+squad-rtx5080 common Mac, CUDA F1 [0.4003  0.40351] changed question F1 2 delta 0.00321 [0.      0.00903]
+squad-rtx5080 random Mac, CUDA F1 [0.29183 0.28818] changed question F1 5 delta -0.00364 [-0.00855 -0.0003 ]
+squad-3b-rtx5080 dense Mac, CUDA F1 [0.78889 0.78919] changed question F1 1 delta 0.0003 [0.      0.00091]
+squad-3b-rtx5080 individual Mac, CUDA F1 [0.74675 0.74455] changed question F1 4 delta -0.0022 [-0.00911  0.003  ]
+squad-3b-rtx5080 cap12 Mac, CUDA F1 [0.7231  0.72177] changed question F1 5 delta -0.00134 [-0.00871  0.00434]
+squad-3b-rtx5080 cap8 Mac, CUDA F1 [0.65421 0.65421] changed question F1 2 delta 0.0 [-0.00391  0.00391]
+squad-3b-rtx5080 common Mac, CUDA F1 [0.42669 0.42734] changed question F1 1 delta 0.00065 [0.      0.00195]
+squad-3b-rtx5080 random Mac, CUDA F1 [0.2981  0.29745] changed question F1 1 delta -0.00065 [-0.00195  0.     ]
+lengths-rtx5080 24 paired inputs, identical selections
+positions-rtx5080 24 paired inputs, identical selections
+positions-3b-rtx5080 24 paired inputs, identical selections

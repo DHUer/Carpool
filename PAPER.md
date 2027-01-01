@@ -2,7 +2,7 @@
 
 ## Abstract
 
-Two questions about the same article can share a read without attending to the same text. We separate three quantities in sparse attention over shared contexts. The local budget limits work per decoder, the union of selected blocks determines shared traffic, and the distance from those blocks to the question influences the decoder's ability to use them. With eight streams over 16,384 tokens, exact union reads reduce sixteen-position serving time by 19.4% relative to a dense file read but by only 5.0% relative to private sparse reads. The same experiment reveals an accuracy loss that removing the shared budget cannot repair. In a follow-up on 192 questions we hold the selected keys and values fixed and move only the question and answer positions. Answer F1 falls by 37.13 points on Qwen2.5-0.5B and 5.13 on Qwen2.5-3B. Even shifting evidence and question together, away from the prompt header, costs the smaller model 28.13 points. Translating the entire prompt changes mean F1 by less than 0.1 point on both models. These results motivate evaluating access cost, block selection and positional effects separately before recommending shared retrieval.
+Eight questions about one document may share a read even when each attends to different text. We separate the number of blocks admitted across queries, the blocks consumed by each decoder and the positions at which the decoder uses them. In a 16,384-token experiment on an RTX 5080 with a quantized 7B model, sharing reduced the mean host payload from 112 to 41.85 MiB and cut retrieval time by 45.7% relative to private sparse copies. A passive cache captured nearly all the saving. Coalescing its misses reduced the number of copies by 38%, with a time ratio of 0.996 and a paired 95% interval of 0.991–1.001. With one stream the union path was 7.4% slower than private retrieval. On 192 questions we then held selected blocks fixed and closed gaps in their rotary positions. Answer F1 rose by 36.00 points for 0.5B on CUDA and 36.33 on an M4 Max. At 3B the gains were 0.86 and 1.15, with both intervals spanning zero. The quantized 7B checkpoint gained 6.13 points on CUDA. These results delimit the benefits of coordinated reads and show why measuring traffic alone cannot establish a better retrieval plan.
 
 ## 1. How much should streams share?
 
@@ -10,7 +10,7 @@ Consider eight questions about a paper. If every question consumes four blocks, 
 
 Three physical decisions determine which states a stream receives. **Admission** determines which distinct blocks the group may use. **Assignment** determines which admitted blocks each question reads. **Access** decides whether to gather exactly the requested blocks, bridge gaps or scan the file. Admission and assignment can change answers. Access must preserve the assigned tensors. A fourth decision, the positions assigned to the retrieved states, can change answers even when the state selection stays fixed. We test it separately so that gains from a position transformation are never credited to an I/O strategy.
 
-We begin with a synthetic ledger to isolate overlap in full-attention traces and the cost of gathering one head. We then evaluate grouped questions from SQuAD and QASPER, measure real multi-layer file reads and time serving through sixteen positions. Finally, we extend contexts with controlled distractors and test whether the decoder still uses the retrieved evidence. All timings come from one Apple M4 Max with 64 GB of unified memory. We use PyTorch eager attention, MPS and FP16 inference.
+We begin with a synthetic ledger to isolate overlap in full-attention traces and the cost of gathering one head. We then evaluate grouped questions from SQuAD and QASPER, measure real multi-layer file reads and time serving through sixteen positions. Finally, we extend contexts with controlled distractors and test whether the decoder still uses the retrieved evidence. Sections 1–9 describe the Apple M4 Max with 64 GB of unified memory, using eager attention, MPS and FP16. Sections 10 onward use a discrete GPU and revisit both the quality and cost of sharing.
 
 ### Replay model
 
@@ -271,13 +271,109 @@ Shifting E and Q together preserves their mutual distances but separates both fr
 
 As a numerical control we translate H, E and Q together. In exact arithmetic the common rotation cancels from each query-key inner product. Mean F1 changes by −0.08 and −0.04 points on the two models. Three decoded strings on 0.5B and two on 3B change, consistent with a small numerical perturbation under mixed precision. These [controls](results/gap-mac/summary.csv) test relative geometry without adding a single distractor token. The before-gap and common-shift intervals use paired topic resampling, seed 936.
 
-## 10. Implications
+## 10. Which conclusions survive a discrete GPU?
+
+We repeated the experiment on a GeForce RTX 5080 with 16 GB of device memory and a Threadripper PRO 7975WX with 128 GB of host memory. The workstation ran native Windows 11 with an attached display, NVIDIA driver 595.95, PyTorch 2.11.0+cu128, Python 3.12 and NumPy 2.5.2. The M4 Max used PyTorch 2.16.0, Python 3.14 and NumPy 2.6.0. Both used Transformers 4.57.3. We verified the three weight files against the original SHA-256 digests and kept eager FP16 inference for the replication. The observations compare two complete software and hardware configurations. They cannot isolate the effect of the accelerator.
+
+### A policy calibrated on one machine can lose on another
+
+Both native runs produced the same 512 sampled token IDs across the two ledger conditions. The attention measurements still differ slightly. For distinct questions the average block Jaccard was 0.819 on CUDA and 0.817 on MPS. Individual oracle recall over positions 1–7 was 81.79% and 81.80%, respectively. The previous-step rule retained 80.26% on CUDA. For all timing comparisons below we replayed the **Mac block IDs** on both machines, including the single-stream cases. Only the separate native experiment recomputed the block IDs on CUDA.
+
+![Calibrated policy and held-out fetch time on the same Mac trace](results/rtx5080/device.svg)
+
+With 32 streams and 64 KiB payloads, the median across all eleven CUDA trials was 189 µs for union and 277 µs for dense. The Mac favored dense at 466 µs over union at 535 µs. At 256 KiB both favored dense. Even for the 8 KiB native block, increasing concurrency from one to 32 changed the CUDA winner from private gathering to a full copy. Small transfers expose the host work required to construct a gather.
+
+On the original five/six split, nine of 18 [dispatch decisions](results/rtx5080/fixed/dispatch.csv) changed. The CUDA choices matched the lowest held-out median in all 18 cells. The sum of test medians was 6.704 ms, compared with 7.511 ms for dense, the strongest fixed method, and 7.617 ms for the Mac choices applied to CUDA. This is a 10.7% reduction relative to the fixed method under equal cell weights. The trace and machine are reused across calibration and evaluation. Timing noise, the synthetic scaling of payloads and eight steps per trial all limit the precision of the crossover points.
+
+### Quality replication with identical block choices
+
+The [device audit](results/rtx5080/devices.txt) checks each question, annotation block and selected ID in all six original policies before comparing answer quality. The independent tokenizer-only QASPER replay also reproduced all 648 recorded rows. The table reports answer F1 on the same 384 SQuAD questions. The last column compares two competitors at the same admission limit.
+
+| Stack and model | Dense | Top four | Greedy 12 | Pooled 12 | Round robin 12 | Greedy minus round robin |
+|---|---:|---:|---:|---:|---:|---:|
+| MPS 0.5B | 62.59 | 65.83 | 64.83 | 62.17 | 64.34 | +0.49 |
+| CUDA 0.5B | 62.41 | 65.30 | 64.98 | 61.60 | 64.25 | +0.73 |
+| MPS 3B | 78.89 | 74.68 | 72.31 | 69.51 | 72.14 | +0.17 |
+| CUDA 3B | 78.92 | 74.46 | 72.18 | 69.63 | 72.00 | +0.17 |
+
+On CUDA, the change from independent retrieval to cap twelve is −0.32 points for 0.5B (paired 95% interval −2.54 to +1.89) and −2.28 for 3B (−4.23 to −0.39). The [3B comparison](results/squad-3b-rtx5080/round.txt) gives a greedy advantage of only 0.17 points over round robin (−1.38 to +1.71), versus 2.54 over pooled scoring (+0.47 to +4.58). At cap eight the point estimate favors round robin by 2.03 points. The two devices therefore support the same qualification. Optimizing marginal lexical value helps relative to a sum of scores, while preserving the highest-ranked individual blocks remains competitive.
+
+### Bytes saved, first token and full request
+
+The Windows file path uses buffered reads with an explicit seek on a single descriptor. The Mac path requests F_NOCACHE. We compare methods on each platform separately. We cannot infer a difference in SSD bandwidth from these numbers. On the 48 short articles, [retrieval alone](results/storage-rtx5080/summary.csv) at cap twelve took 7.40 ms for union, 9.57 for bridging single gaps, 13.89 for dense and 16.00 for private. The ratio to dense was 0.533 (0.503–0.566), compared with 0.670 in the second Mac pass. In [full serving](results/serve-rtx5080/summary.csv), the CUDA ratio to dense was 0.894 for the first token and 0.994 for sixteen positions (0.985–1.008). The full-request interval again includes equal performance.
+
+| CUDA, eight streams | Union first ms | Private first ms | Union total ms | Private total ms | Dense total ms |
+|---|---:|---:|---:|---:|---:|
+| Short articles | 54.03 | 63.35 | 609.58 | 619.61 | 613.35 |
+| 2,048 tokens | 52.88 | 61.82 | 586.07 | 599.42 | 597.95 |
+| 8,192 tokens | 60.05 | 67.44 | 591.81 | 601.32 | 667.06 |
+| 16,384 tokens | 68.43 | 76.27 | 610.62 | 615.44 | 739.62 |
+
+The last three rows reproduce the nested sweep on 24 topics. Each fixed-selection access path returned identical answers at each length. At 16,384 tokens, union saves 17.4% through sixteen positions versus a dense read, similar to 19.4% on the Mac. Against **private sparse reads**, the first-token ratio is 0.897 (0.886–0.908), while the full-request ratio is 0.992 (0.980–1.012). The latter is much closer to parity than the Mac estimate of 0.950. Deduplication helps first-token latency, but we cannot establish a full-request improvement over private access at this length on CUDA. Against unrestricted selection the total-time ratio is 1.010 (0.986–1.047).
+
+On the same [length sweep](results/lengths-rtx5080/summary.csv), answer F1 drops 40.01 points from 2,048 to 16,384 tokens, compared with 39.58 on the Mac. The separate position control reproduces this failure with fixed KV states. On 0.5B, moving only the question and continuation costs 37.27 points (31.60–42.94). Shifting both the evidence and question away from the header costs 28.23 (23.25–33.15). Translating the whole prompt changes F1 by +0.03 points. Closing all gaps on the long selection improves F1 by 36.00 points (30.64–41.38), with all 24 topics improving.
+
+On 3B, the [corresponding improvement](results/positions-3b-rtx5080/summary.csv) is 0.86 points (−4.73 to +6.19), close to the Mac estimate of 1.15. The paired difference between model effects on CUDA is −35.14 points (−42.53 to −28.17). Moving only the question costs 4.87 points. Moving the evidence with it costs 1.18. Translating the entire prompt changed three decoded strings and reduced mean F1 by 0.69 points, versus a reduction of just 0.04 points in the Mac control. Exact cancellation in the rotary algebra does not guarantee invariant greedy decoding under FP16.
+
+In the [placement replay](results/placement-rtx5080/summary.csv), closing all gaps on the 0.5B model improves F1 by 32.85 points even after relocating the article to the back (26.54–38.70). With compact positions held fixed, union/private total time is 0.979 for front placement (0.964–0.992) and 0.972 for back placement (0.939–0.995). Unlike the nested sweep, these timings start after ranking. Together the experiments show much smaller savings over private sparse access than over a full read, with the sign of the former sensitive to the workload and timing protocol.
+
+## 11. What does coordination add to a passive cache?
+
+The file benchmark combines three costs. The system must read blocks, transfer their contents and rearrange the resulting tensors. To isolate the last two costs, we use page-locked host memory and a preallocated device buffer. We include the strongest alternative suggested by the ledger replay, a passive cache that has room for every distinct block in the current batch.
+
+### A larger checkpoint and an identical selection
+
+We repeat the 24-topic position workload on a [quantized Qwen2.5-7B-Instruct checkpoint](https://huggingface.co/unsloth/Qwen2.5-7B-Instruct-bnb-4bit/tree/bdd404162d94997f390efbfa660eb3f21cbbc81d). We use NF4 weights with BF16 computation, PyTorch scaled dot-product attention and 1,024-token prefill chunks. The resulting BF16 cache has 28 layers, two tensors per layer, four KV heads and 128 dimensions per head. Each 64-token block occupies 3.5 MiB. The 16,384-token file equivalent is 896 MiB, excluding the resident header. For every topic we check the questions, distractor sources, annotated evidence and 32 selected block IDs against the original Mac experiment. For the single-stream control we retain only the first question and its four assigned blocks.
+
+The five methods use the same decoder-ready output layout. **Resident** indexes a hot copy of the entire context already on the GPU. **Private** issues contiguous copies within each stream. **Passive** uses first-touch order, fetching each missing block individually and keeping it until all streams have been served. **Union** sorts distinct IDs and coalesces adjacent misses across streams. **Dense** copies the full context in one call. We precompute each transfer plan and device indices for all five methods. This gives the passive control a precomputed mapping and omits the CPU cost of sorting for union. For both shared methods the cache starts empty and there are no evictions. This models an ideal batch-local cache. It does not reproduce any particular serving engine.
+
+We time synchronized copies from pinned host memory, on-device indexing where needed and final layout conversion. Every timed output must equal the resident gather bit for bit. We warm each method, shuffle five passes per topic and report means of topic medians. Copy counts and MiB are for the completed tensor payloads. They exclude link overhead and internal device traffic.
+
+| Access | One stream MiB | One stream ms | Eight streams MiB | Eight streams copies | Eight streams ms |
+|---|---:|---:|---:|---:|---:|
+| Resident | 0 | 0.098 | 0 | 0 | 0.530 |
+| Private | 14 | 0.363 | 112 | 26.54 | 2.466 |
+| Passive | 14 | 0.387 | 41.85 | 11.96 | 1.344 |
+| Union | 14 | 0.390 | 41.85 | 7.42 | 1.339 |
+| Dense | 896 | 16.735 | 896 | 1 | 17.156 |
+
+The one-stream control exposes the cost of expansion when there is nothing to deduplicate. Union takes 7.4% longer than private retrieval. At eight streams it saves 62.6% of the private payload and 45.7% of retrieval time. The union/private time ratio is 0.543 (95% paired interval 0.540–0.545). But the passive control transfers exactly the same bytes as union. Coalescing reduces its copy count by 38%, with a time ratio of 0.996 (0.991–1.001). These intervals use 10,000 topic resamples, seed 887. The [retrieval results](results/pinned-7b-rtx5080/report.txt) support eliminating duplicate transfers. They leave the incremental benefit of coalescing uncertain. A resident copy wins wherever it fits in the available budget.
+
+### Do the receive counters follow the payload?
+
+We independently replayed the first topic's exact IDs using synthetic pinned blocks of identical size. We sampled whole-device NVML PCIe byte counters around each synchronized request for 21 randomly ordered passes, including idle, resident and known-size copy controls. We difference unsigned 32-bit counters modulo 2³². Every observation spans less than 18 ms, too short for a full 4 GiB increment on one PCIe 5.0 ×16 direction. The counts include unrelated board traffic. We report the medians as returned by the driver.
+
+| Eight streams, one topic | Tensor MiB | Received MiB | Transmitted MiB |
+|---|---:|---:|---:|
+| Resident | 0 | 0.006 | 0.002 |
+| Private | 112 | 122.527 | 12.263 |
+| Passive | 38.5 | 42.127 | 4.219 |
+| Union | 38.5 | 42.120 | 4.215 |
+| Dense | 896 | 980.033 | 98.000 |
+
+On this topic, union and passive each fetch eleven blocks. The receive count falls 65.6% versus private, matching the reduction in payload on this particular selection. With a single question, private and union each deliver 14 MiB and the medians are 15.320 and 15.323 MiB. Pure 14, 112 and 896 MiB uploads yield 15.314, 122.502 and 980.027 MiB received, about 9.4% above payload. The [paired counters](results/pinned-7b-rtx5080/counts.txt) establish that relative traffic follows the copy plan on this replay. They do not identify the source of the excess.
+
+We excluded a different instrument from the traffic estimates. Polling the [instantaneous throughput API](results/pinned-7b-rtx5080/link.txt) after synchronization missed activity, while concurrent polling during a sustained upload indicated about 90 GiB/s, above the link's one-way limit. We retain these diagnostic samples to distinguish the invalid rate estimate from the independently read cumulative counters.
+
+### The same evidence under three position assignments
+
+After the retrieval benchmark, we run all eight questions through sixteen generation positions once per topic and condition, in shuffled order. We include the union transfer for both cached conditions. Fresh execution takes the selected text directly and recomputes its states. All conditions exclude block ranking, initial construction of the long prefix and the choice of a transfer plan. The measured interval ends after answer detokenization. NVML reports whole-board energy during that interval, including unrelated display activity and excluding host power.
+
+| 7B condition | Answer F1 | Exact match | Mean ms | Mean joules |
+|---|---:|---:|---:|---:|
+| Original positions | 69.86 | 56.25 | 818.7 | 139.1 |
+| Close all gaps | 75.99 | 64.06 | 824.2 | 139.3 |
+| Fresh compact prefill | 75.10 | 63.02 | 1,195.6 | 255.4 |
+
+Closing all gaps improves F1 by 6.13 points (1.98 to 10.28) relative to the original positions. Relative to fresh compact prefill, the difference is +0.89 points (−2.90 to +4.77). These are exploratory comparisons on the same 192 questions. The 7B experiment changes size, quantization, precision and attention implementation together. The effect across the three checkpoints does not follow a simple ordering by parameter count. The observed private-to-union saving of 1.13 ms is also small beside more than 800 ms of serving time. The isolated retrieval experiment cannot establish a whole-request speedup against a passive cache.
+
+## 12. Implications
 
 A shared fetch interface should expose two budgets. One limits how many distinct blocks cross the memory boundary. The other limits the number each decoder consumes. Collapsing the two budgets forces every question to read the same list. At the opposite extreme, independent selection discards opportunities to share near-substitutes. A practical optimizer should price the union and measure answer quality separately. Even a smaller union may be slower when deduplication dominates, as the fetch experiment illustrates.
 
 A deployment can start with three diagnostics. First compare with the cheaper of a shared dense read and private sparse reads. Next hold selected IDs fixed and check that changing the access plan preserves outputs. Finally, move a gap across those same states before blaming the ranker for degraded answers. A serving system can share storage up to the point where per-stream position changes diverge. If the same physical key needs different rotations for two consumers, the implementation must preserve the original or perform the adjustment during attention. Our implementation uses private gathered tensors.
 
-Evidence in these long inputs occupies one article amid unrelated research text. We have not tested diffuse multi-hop evidence, dynamic per-layer ranking, independently arriving sessions or sustained contention. The next test is a discrete GPU with identical selected IDs and measured host traffic. We have yet to establish a serving advantage over dense reads on that hardware. The [checkpoint](CHECKPOINT.md) includes the [article records](results/squad-mac), [paired analysis](results/squad-mac/summary.csv) and [matched control](results/squad-mac/pooled.txt).
+Evidence in these long inputs occupies one article amid unrelated research text. We have not tested diffuse multi-hop evidence, learned per-layer routing, independently arriving sessions or sustained multi-tenant contention. Nor have we compared with a full RetroInfer installation, measured physical NVMe traffic or tested million-token inference. The [replication guide](CHECKPOINT.md) links the raw traces, hardware records and paired reports.
 
 ## References
 

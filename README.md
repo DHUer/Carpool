@@ -1,7 +1,15 @@
 # Carpool
 ## Shared scans for sparse attention over tiered KV caches
 
-[Paper PDF](PAPER.pdf) · [Manuscript](PAPER.md) · [RTX 5080 checkpoint](CHECKPOINT.md) · [Mac results](results/mac-full) · [Original proposal](abstract.md)
+[Paper PDF](PAPER.pdf) · [Manuscript](PAPER.md) · [RTX 5080 checkpoint](CHECKPOINT.md) · [Mac results](results/mac-full) · [Abstract](abstract.md) · [Original proposal](PROPOSAL.md)
+
+## RTX 5080 measurements
+
+On a 7B NF4 checkpoint with 16,384 tokens and eight questions, a pinned union fetch took 1.339 ms against 2.466 ms for private sparse copies. A passive cache took 1.344 ms. With one question the union was 7.4% slower than a private fetch. The 7B position test improved F1 by 6.13 points by closing gaps on the same selected blocks.
+
+[Transfer and generation measurements](results/pinned-7b-rtx5080/report.txt) · [Matched RTX 5080 and Mac replay](results/rtx5080/comparison.csv) · [3B answer quality](results/squad-3b-rtx5080/comparison.txt)
+
+## M4 Max reference results
 
 ### Can the decoder use the blocks it retrieves?
 

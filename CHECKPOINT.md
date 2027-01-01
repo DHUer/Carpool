@@ -1,4 +1,37 @@
-# Restart Carpool on the RTX 5080
+# Replicating Carpool
+
+## Recorded RTX 5080 runs
+
+The new results use native Windows 11, Python 3.12.4, CUDA 12.8 in PyTorch 2.11.0+cu128, driver 595.95 and NumPy 2.5.2. The RTX 5080 drove a display. Only one inference benchmark ran at a time. Treat the timings as observations on this workstation with a Python executor. See [GPU and host](results/rtx5080/gpu.txt), [package versions](results/rtx5080/packages.txt) and the environment JSON in each directory. The base commit identifies the starting Mac implementation. The updated scripts and the hashes in the measurements specify the replication.
+
+For a clean run, use the commands below with a new output suffix. Keep each model and raw dataset outside Git. The original instructions use Bash syntax. On Windows use Python in UTF-8 mode, set the same environment variables in PowerShell and run each Python command individually. For example, `$env:PYTHONUTF8="1"` and `$env:QASPER="../qasper-train-dev-v0.3.tgz"`. Python writes platform-specific line endings. Check out the tracked source files with LF as specified by .gitattributes.
+
+Install PyTorch first and use `python -m pip install -r requirements-gpu.txt` for the extensions. The FP16 replications use the original runtime. The long-document extensions use Transformers SDPA, Accelerate, NVML and a separate environment with bitsandbytes. Download only the local model files listed in each environment JSON, using the repository name and immutable revision from that file. For the 7B run the [NF4 checkpoint](https://huggingface.co/unsloth/Qwen2.5-7B-Instruct-bnb-4bit/tree/bdd404162d94997f390efbfa660eb3f21cbbc81d) has model.safetensors SHA-256 `99b85155b7bb40344d8c3938c8ec1147b27028804bca5d2e5559cb8e6533747d`. The launcher verifies weights, records tokenizer and configuration hashes and requires one visible NVIDIA board. Use a quiet local machine.
+
+Run `python -m unittest discover` and `python reproduce.py` from the repository root to audit the committed measurements without inference. The latter reads the recorded outputs and recomputes reports in temporary copies. It checks the numeric CSVs with tolerance for small floating-point differences. `python reproduce.py mac` restricts the check to the original experiments. `python reproduce.py --regenerate` writes regenerated reports into the tracked CUDA directories. Run it only when regenerating those results deliberately. The Markdown paper is authored separately. Use `python device_figure.py` and `python render.py` for the new chart and the PDF.
+
+### Additional CUDA controls
+
+[Fixed replay](results/rtx5080/comparison.csv) · [Grouped 3B](results/squad-3b-rtx5080/comparison.txt) · [Pinned transfers and position controls](results/pinned-7b-rtx5080/report.txt)
+
+The initial fixed-ID microbenchmark overlapped checkpoint downloads. On Windows the file-backed benchmarks use buffered seek and read with a single private file descriptor. The original Mac path still uses F_NOCACHE, and Linux uses the advisory DONTNEED hint. These methods offer different caching behavior. The Windows numbers do not measure physical SSD reads. The four archived I/O script hashes in provenance.py refer to the original Mac implementation at 60c1822. The reports accept these exact hashes only for MPS on Darwin. The recorded CUDA runs use the new source hashes.
+
+Use SQUAD and QASPER as below and set Q7 to the 7B local snapshot. Run the following with no other GPU benchmark active. The first command needs the completed CUDA runs described below. The remaining commands are independent of those runs. They use the committed Mac selections as a check and require the 7B environment.
+
+```bash
+python device_report.py
+out=results/pinned-7b-rtx5080
+python pinned.py "$Q7" "$out"
+python pinned_report.py "$out"
+python link.py "$out"
+python link_report.py "$out"
+python counters.py "$out"
+python counters_report.py "$out"
+```
+
+Expect 24 topic files with 50 timed transfers and three generation conditions each. The diagnostic in link.py uses separate sustained loops on synthetic blocks of the same shape with the first topic's selection. It samples NVML in a second thread. Whole-board energy includes unrelated activity. The short windows from the initial synchronous probe in topic-00.json are retained for diagnosis. They occur after synchronization and cannot measure the active copy rate.
+
+The active-window throughput API exceeded the one-way link limit in the upload control. Use the [cumulative PCIe counter measurements](results/pinned-7b-rtx5080/counts.txt) from counters.py. The report checks measured windows and 32-bit wrap handling for 21 passes per case. The first topic has eleven distinct blocks at eight streams.
 
 The reference run lives in [results/mac-full](results/mac-full). Keep it unchanged.
 This is an inference checkpoint. No model was trained. The scripts recreate the
@@ -8,12 +41,12 @@ Its model.safetensors SHA-256 was
 `fdf756fa7fcbe7404d5c60e26bff1a0c8b8aa1f72ced49e7dd0210fe288fb7fe`.
 Weights and virtual environments are excluded from Git.
 
-## Second data point
+## Replicate the original protocols
 
-Run in Linux or WSL2 with Bash, a recent NVIDIA driver and Python 3.12.
+The shell examples assume Bash on Linux or WSL2, a recent NVIDIA driver and Python 3.12.
 Use a CUDA build of PyTorch supporting Blackwell (sm_120). The following uses
 the CUDA 12.8 wheel index. The Mac used PyTorch 2.16.0 and NumPy 2.6.0.
-Record any version differences when comparing results. CUDA has not been tested here.
+Record any version differences when comparing results. Use the recorded environments above for the tested versions.
 
 ```bash
 git clone https://github.com/DHUer/Carpool.git
