@@ -1,0 +1,50 @@
+[
+  {
+    "mode": "parallel",
+    "unit": "kv",
+    "drop_zero": false,
+    "jaccard": 0.9729211891006246
+  },
+  {
+    "mode": "parallel",
+    "unit": "kv",
+    "drop_zero": true,
+    "jaccard": 0.9699638254703778
+  },
+  {
+    "mode": "parallel",
+    "unit": "query",
+    "drop_zero": false,
+    "jaccard": 0.9688458729357347
+  },
+  {
+    "mode": "parallel",
+    "unit": "query",
+    "drop_zero": true,
+    "jaccard": 0.9656990581196729
+  },
+  {
+    "mode": "distinct",
+    "unit": "kv",
+    "drop_zero": false,
+    "jaccard": 0.8171835892602022
+  },
+  {
+    "mode": "distinct",
+    "unit": "kv",
+    "drop_zero": true,
+    "jaccard": 0.7983849901125606
+  },
+  {
+    "mode": "distinct",
+    "unit": "query",
+    "drop_zero": false,
+    "jaccard": 0.8356747318008839
+  },
+  {
+    "mode": "distinct",
+    "unit": "query",
+    "drop_zero": true,
+    "jaccard": 0.8190367711838586
+  }
+]
