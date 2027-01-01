@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="950" height="316" viewBox="0 0 950 316">
+<title>Moving the same position gap around fixed retrieved blocks</title>
+<rect width="950" height="316" fill="white"/>
+<g font-family="Arial, sans-serif" fill="#15354b" font-size="17">
+<text x="4" y="28" font-size="19" fill="#15354b" text-anchor="start">Position change</text>
+<text x="224" y="28" font-size="19" fill="#15354b" text-anchor="start">Same tensors, different rotary coordinates</text>
+<text x="789" y="28" font-size="17" fill="#15354b" text-anchor="middle">0.5B F1</text>
+<text x="895" y="28" font-size="17" fill="#15354b" text-anchor="middle">3B F1</text>
+<text x="4" y="76" font-size="17" fill="#15354b" text-anchor="start">No added gap</text>
+<rect x="224" y="56" width="84" height="28" rx="3" fill="#435f78"/>
+<text x="266.0" y="76" font-size="16" fill="white" text-anchor="middle">Header</text>
+<rect x="314" y="56" width="116" height="28" rx="3" fill="#00796b"/>
+<text x="372.0" y="76" font-size="16" fill="white" text-anchor="middle">Evidence</text>
+<rect x="436" y="56" width="78" height="28" rx="3" fill="#754399"/>
+<text x="475.0" y="76" font-size="16" fill="white" text-anchor="middle">Query</text>
+<text x="789" y="76" font-size="18" fill="#15354b" text-anchor="middle">59.53</text>
+<text x="895" y="76" font-size="18" fill="#15354b" text-anchor="middle">72.57</text>
+<text x="4" y="129" font-size="17" fill="#15354b" text-anchor="start">After evidence</text>
+<rect x="224" y="109" width="84" height="28" rx="3" fill="#435f78"/>
+<text x="266.0" y="129" font-size="16" fill="white" text-anchor="middle">Header</text>
+<rect x="314" y="109" width="116" height="28" rx="3" fill="#00796b"/>
+<text x="372.0" y="129" font-size="16" fill="white" text-anchor="middle">Evidence</text>
+<rect x="649" y="109" width="78" height="28" rx="3" fill="#754399"/>
+<text x="688.0" y="129" font-size="16" fill="white" text-anchor="middle">Query</text>
+<path d="M440 123h198" stroke="#86a0b0" stroke-dasharray="5 5"/>
+<text x="789" y="129" font-size="18" fill="#15354b" text-anchor="middle">22.40</text>
+<text x="895" y="129" font-size="18" fill="#15354b" text-anchor="middle">67.44</text>
+<text x="4" y="182" font-size="17" fill="#15354b" text-anchor="start">Before evidence</text>
+<rect x="224" y="162" width="84" height="28" rx="3" fill="#435f78"/>
+<text x="266.0" y="182" font-size="16" fill="white" text-anchor="middle">Header</text>
+<rect x="527" y="162" width="116" height="28" rx="3" fill="#00796b"/>
+<text x="585.0" y="182" font-size="16" fill="white" text-anchor="middle">Evidence</text>
+<rect x="649" y="162" width="78" height="28" rx="3" fill="#754399"/>
+<text x="688.0" y="182" font-size="16" fill="white" text-anchor="middle">Query</text>
+<path d="M318 176h198" stroke="#86a0b0" stroke-dasharray="5 5"/>
+<text x="789" y="182" font-size="18" fill="#15354b" text-anchor="middle">31.40</text>
+<text x="895" y="182" font-size="18" fill="#15354b" text-anchor="middle">71.52</text>
+<text x="4" y="235" font-size="17" fill="#15354b" text-anchor="start">Common shift</text>
+<rect x="437" y="215" width="84" height="28" rx="3" fill="#435f78"/>
+<text x="479.0" y="235" font-size="16" fill="white" text-anchor="middle">Header</text>
+<rect x="527" y="215" width="116" height="28" rx="3" fill="#00796b"/>
+<text x="585.0" y="235" font-size="16" fill="white" text-anchor="middle">Evidence</text>
+<rect x="649" y="215" width="78" height="28" rx="3" fill="#754399"/>
+<text x="688.0" y="235" font-size="16" fill="white" text-anchor="middle">Query</text>
+<path d="M228 229h198" stroke="#86a0b0" stroke-dasharray="5 5"/>
+<text x="789" y="235" font-size="18" fill="#15354b" text-anchor="middle">59.45</text>
+<text x="895" y="235" font-size="18" fill="#15354b" text-anchor="middle">72.53</text>
+<text x="4" y="295" font-size="16" fill="#15354b" text-anchor="start">Dashed intervals add 14,336 positions without adding tokens. Scores are means over 192 questions.</text>
+</g></svg>

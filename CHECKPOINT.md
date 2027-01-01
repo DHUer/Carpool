@@ -228,3 +228,91 @@ copies for regenerated files and requires no model or raw dataset. The
 checks cover the new analysis, including recorded source hashes where
 available. They do not regenerate the primary inference measurements.
 Exact textual comparisons may be sensitive to NumPy formatting changes.
+
+## Nested context sweep
+
+Reuse SQUAD and QASPER from the earlier sections. This is a standalone
+0.5B run, independent of TRACE. Use a local filesystem and leave other
+GPU work idle. Each topic creates one temporary 192 MiB KV file and
+performs chunked prefill. The file is automatically removed when closed.
+
+```bash
+out=results/lengths-rtx5080
+python lengths.py --device cuda --out "$out"
+python lengths_report.py "$out" | tee "$out/report.txt"
+```
+
+Use mps, results/lengths-mac and --local /path/to/model for the Mac
+reference. The runner resumes at topic boundaries and checks dependency
+hashes. Expect 24 topic files, twelve executions per topic and twelve rows
+in summary.csv. Compare union versus private first, then union versus
+dense. These controls must produce identical answer strings. Unrestricted
+selection may change answers. Keep cap, block width and stream count fixed
+across devices. Each additional context block contains distractor text, so
+do not interpret this sweep as a random distribution of evidence locations.
+
+## Position and placement follow-ups
+
+Use the same SQUAD file and QASPER archive. The position test uses the
+training papers in that archive as distractors. It selects the other 24
+SQuAD topics, so it requires no output from lengths.py. The transfer to
+3B is exploratory. Its dense control uses full attention on eight streams
+and can require substantial GPU memory. Run one model at a time. Preserve
+the original batch size and FP16 for numerical comparisons.
+
+```bash
+set -euo pipefail
+python test_positions.py
+export POSITIONS=results/positions-rtx5080
+large=results/positions-3b-rtx5080
+python positions.py --device cuda --out "$POSITIONS"
+python positions_report.py "$POSITIONS" | tee "$POSITIONS/report.txt"
+python positions3.py --device cuda --out "$large"
+python positions_report.py "$large" | tee "$large/report.txt"
+python position_compare.py "$POSITIONS" "$large" | tee "$large/comparison.txt"
+python position_figure.py "$POSITIONS" "$large"
+out=results/placement-rtx5080
+python placement.py --device cuda --out "$out"
+python placement_report.py "$out" "$POSITIONS" | tee "$out/report.txt"
+```
+
+The placement command returns to the 0.5B model. For offline use add
+--local to each inference command, using the checkpoint corresponding to
+that model size. For the Mac references replace cuda with mps and the
+rtx5080 suffix with mac. The 3B weights are subject to the research
+license linked above. Each position experiment should contain 24 records
+and seven conditions per topic. The placement experiment should contain
+48 records across front and back layouts. It replays previously selected
+blocks, so its timings exclude ranking. The three rotated access methods
+must give identical answers within a layout. The front layout is checked
+against the original position run on the same device.
+
+Regenerate the length plot with `python length_figure.py results/lengths-mac`.
+If the direct RoPE test fails, inspect the model implementation and
+transformers version before interpreting the rotation conditions. These
+scripts assume Qwen2's default split-half rotary embedding. They are not
+a generic correction for models with other position encodings.
+
+## Isolate the location of the position gap
+
+After both position sweeps, keep SQUAD and QASPER set. These runs rebuild
+only the first 2,048 context tokens. The placement source is the matching
+16,384-token experiment. For the Mac swap cuda for mps and the rtx5080
+directory suffixes for mac. For offline inference use --local followed by
+the matching 0.5B or 3B snapshot directory.
+
+```bash
+export POSITIONS=results/positions-rtx5080
+python gap_control.py --device cuda --out results/gap-rtx5080
+python gap_report.py results/gap-rtx5080 "$POSITIONS"
+export POSITIONS=results/positions-3b-rtx5080
+python gap_control.py --large --device cuda --out results/gap-3b-rtx5080
+python gap_report.py results/gap-3b-rtx5080 "$POSITIONS"
+python gap_figure.py results/gap-rtx5080 results/gap-3b-rtx5080
+```
+
+Expect 24 files per model. The base and question-only scores must match
+the saved scores using the same selection on that device. If a different
+kernel yields disagreement, preserve the failed context and report it.
+Moving all positions together tests the effect of floating-point arithmetic.
+Do not require identical decoded strings in that condition.

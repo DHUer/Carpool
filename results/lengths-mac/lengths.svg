@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 355" width="920" height="355">
+<title>Retrieval speed and answer quality behave differently as distractor context grows</title>
+<rect width="920" height="355" fill="white"/>
+<g font-family="Arial, sans-serif" fill="#15354b" font-size="16">
+<text x="15" y="24" font-size="19" fill="#15354b" text-anchor="start">Time to first token (ms)</text>
+<path d="M55 288.0 L435 288.0" stroke="#dbe2ea" stroke-width="1"/>
+<text x="47" y="293.0" font-size="14" fill="#15354b" text-anchor="end">0</text>
+<path d="M55 236.75 L435 236.75" stroke="#dbe2ea" stroke-width="1"/>
+<text x="47" y="241.75" font-size="14" fill="#15354b" text-anchor="end">25</text>
+<path d="M55 185.5 L435 185.5" stroke="#dbe2ea" stroke-width="1"/>
+<text x="47" y="190.5" font-size="14" fill="#15354b" text-anchor="end">50</text>
+<path d="M55 134.25 L435 134.25" stroke="#dbe2ea" stroke-width="1"/>
+<text x="47" y="139.25" font-size="14" fill="#15354b" text-anchor="end">75</text>
+<path d="M55 83.00000000000003 L435 83.00000000000003" stroke="#dbe2ea" stroke-width="1"/>
+<text x="47" y="88.00000000000003" font-size="14" fill="#15354b" text-anchor="end">100</text>
+<path d="M18 52 L38 52" stroke="#70579a" stroke-width="3"/>
+<text x="44" y="57" font-size="15" fill="#15354b" text-anchor="start">Dense read</text>
+<text x="85" y="311" font-size="15" fill="#15354b" text-anchor="middle">2,048</text>
+<circle cx="85" cy="205.42167219375" r="5" fill="#70579a"/>
+<text x="241" y="311" font-size="15" fill="#15354b" text-anchor="middle">8,192</text>
+<path d="M85 205.42167219375 L241 163.704165275" stroke="#70579a" stroke-width="2.5"/>
+<circle cx="241" cy="163.704165275" r="5" fill="#70579a"/>
+<text x="397" y="311" font-size="15" fill="#15354b" text-anchor="middle">16,384</text>
+<path d="M241 163.704165275 L397 101.48340893541669" stroke="#70579a" stroke-width="2.5"/>
+<circle cx="397" cy="101.48340893541669" r="5" fill="#70579a"/>
+<text x="406" y="105.48340893541669" font-size="14" fill="#70579a" text-anchor="start">91.0</text>
+<path d="M164 52 L184 52" stroke="#ba4f1e" stroke-width="3"/>
+<text x="190" y="57" font-size="15" fill="#15354b" text-anchor="start">Per question</text>
+<circle cx="85" cy="195.24827659375" r="5" fill="#ba4f1e"/>
+<path d="M85 195.24827659375 L241 174.12816978749998" stroke="#ba4f1e" stroke-width="2.5"/>
+<circle cx="241" cy="174.12816978749998" r="5" fill="#ba4f1e"/>
+<path d="M241 174.12816978749998 L397 188.60548631875002" stroke="#ba4f1e" stroke-width="2.5"/>
+<circle cx="397" cy="188.60548631875002" r="5" fill="#ba4f1e"/>
+<text x="406" y="192.60548631875002" font-size="14" fill="#ba4f1e" text-anchor="start">48.5</text>
+<path d="M327 52 L347 52" stroke="#00796b" stroke-width="3"/>
+<text x="353" y="57" font-size="15" fill="#15354b" text-anchor="start">Union</text>
+<circle cx="85" cy="209.4710559" r="5" fill="#00796b"/>
+<path d="M85 209.4710559 L241 206.11640882291667" stroke="#00796b" stroke-width="2.5"/>
+<circle cx="241" cy="206.11640882291667" r="5" fill="#00796b"/>
+<path d="M241 206.11640882291667 L397 202.14330578750003" stroke="#00796b" stroke-width="2.5"/>
+<circle cx="397" cy="202.14330578750003" r="5" fill="#00796b"/>
+<text x="406" y="206.14330578750003" font-size="14" fill="#00796b" text-anchor="start">41.9</text>
+<text x="242" y="341" font-size="16" fill="#15354b" text-anchor="middle">Context tokens</text>
+<text x="475" y="24" font-size="19" fill="#15354b" text-anchor="start">Evidence coverage and answer F1 (%)</text>
+<path d="M515 288.0 L895 288.0" stroke="#dbe2ea" stroke-width="1"/>
+<text x="507" y="293.0" font-size="14" fill="#15354b" text-anchor="end">0</text>
+<path d="M515 236.75 L895 236.75" stroke="#dbe2ea" stroke-width="1"/>
+<text x="507" y="241.75" font-size="14" fill="#15354b" text-anchor="end">25</text>
+<path d="M515 185.5 L895 185.5" stroke="#dbe2ea" stroke-width="1"/>
+<text x="507" y="190.5" font-size="14" fill="#15354b" text-anchor="end">50</text>
+<path d="M515 134.25 L895 134.25" stroke="#dbe2ea" stroke-width="1"/>
+<text x="507" y="139.25" font-size="14" fill="#15354b" text-anchor="end">75</text>
+<path d="M515 83.00000000000003 L895 83.00000000000003" stroke="#dbe2ea" stroke-width="1"/>
+<text x="507" y="88.00000000000003" font-size="14" fill="#15354b" text-anchor="end">100</text>
+<path d="M478 52 L498 52" stroke="#70579a" stroke-width="3"/>
+<text x="504" y="57" font-size="15" fill="#15354b" text-anchor="start">Coverage</text>
+<text x="545" y="311" font-size="15" fill="#15354b" text-anchor="middle">2,048</text>
+<circle cx="545" cy="128.91145833333337" r="5" fill="#70579a"/>
+<text x="701" y="311" font-size="15" fill="#15354b" text-anchor="middle">8,192</text>
+<path d="M545 128.91145833333337 L701 129.97916666666666" stroke="#70579a" stroke-width="2.5"/>
+<circle cx="701" cy="129.97916666666666" r="5" fill="#70579a"/>
+<text x="857" y="311" font-size="15" fill="#15354b" text-anchor="middle">16,384</text>
+<path d="M701 129.97916666666666 L857 132.11458333333337" stroke="#70579a" stroke-width="2.5"/>
+<circle cx="857" cy="132.11458333333337" r="5" fill="#70579a"/>
+<text x="866" y="136.11458333333337" font-size="14" fill="#70579a" text-anchor="start">76.0</text>
+<path d="M624 52 L644 52" stroke="#ba4f1e" stroke-width="3"/>
+<text x="650" y="57" font-size="15" fill="#15354b" text-anchor="start">F1</text>
+<circle cx="545" cy="161.3625136270615" r="5" fill="#ba4f1e"/>
+<path d="M545 161.3625136270615 L701 192.07375964645036" stroke="#ba4f1e" stroke-width="2.5"/>
+<circle cx="701" cy="192.07375964645036" r="5" fill="#ba4f1e"/>
+<path d="M701 192.07375964645036 L857 242.50113354888114" stroke="#ba4f1e" stroke-width="2.5"/>
+<circle cx="857" cy="242.50113354888114" r="5" fill="#ba4f1e"/>
+<text x="866" y="246.50113354888114" font-size="14" fill="#ba4f1e" text-anchor="start">22.2</text>
+<text x="702" y="341" font-size="16" fill="#15354b" text-anchor="middle">Context tokens</text>
+</g></svg>

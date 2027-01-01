@@ -22,3 +22,20 @@ for name in storage-mac storage-repeat serve-mac; do
     python "${name%-*}_report.py" "$tmp/$name" "$tmp/squad-mac"
     diff "results/$name/summary.csv" "$tmp/$name/summary.csv"
 done
+python -m unittest test_positions
+for name in lengths-mac positions-mac positions-3b-mac placement-mac; do
+    cp -R "results/$name" "$tmp/$name"
+done
+python lengths_report.py "$tmp/lengths-mac"
+python positions_report.py "$tmp/positions-mac"
+python positions_report.py "$tmp/positions-3b-mac"
+python position_compare.py "$tmp/positions-mac" "$tmp/positions-3b-mac"
+python placement_report.py "$tmp/placement-mac" "$tmp/positions-mac"
+for name in lengths-mac positions-mac positions-3b-mac placement-mac; do
+    diff "results/$name/summary.csv" "$tmp/$name/summary.csv"
+done
+for suffix in mac 3b-mac; do
+    cp -R "results/gap-$suffix" "$tmp/gap-$suffix"
+    python gap_report.py "$tmp/gap-$suffix" "$tmp/positions-$suffix"
+    diff "results/gap-$suffix/summary.csv" "$tmp/gap-$suffix/summary.csv"
+done

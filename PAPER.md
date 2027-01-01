@@ -1,16 +1,16 @@
-# Carpool · When does sharing KV reads improve decoding?
+# Carpool · Shared KV retrieval and the cost of distant evidence
 
 ## Abstract
 
-Eight questions can each attend to four blocks without requesting 32 distinct blocks from storage. How much sharing preserves answer quality, and when does it save time? We distinguish a per-stream attention limit from a shared admission limit and study a submodular rule for allocating the latter. On 384 grouped SQuAD questions, a twelve-block limit reduces distinct block demand by 27.0% relative to independent top-four retrieval. Estimated answer F1 falls by 1.00 and 2.37 points on 0.5B and 3B models respectively. Greedy admission improves over pooled relevance, but a simple round-robin baseline is competitive. On an M4 Max, reading the exact union of real KV tensors takes a third less time than reading the full file and gathering the same blocks. The advantage shrinks to 0.2% over sixteen decoding positions, with an interval spanning zero. Useful sharing depends on how much quality is lost beyond ordinary sparsification and how much of the runtime goes to retrieval.
+Two questions about the same article can share a read without attending to the same text. We separate three quantities in sparse attention over shared contexts. The local budget limits work per decoder, the union of selected blocks determines shared traffic, and the distance from those blocks to the question influences the decoder's ability to use them. With eight streams over 16,384 tokens, exact union reads reduce sixteen-position serving time by 19.4% relative to a dense file read but by only 5.0% relative to private sparse reads. The same experiment reveals an accuracy loss that removing the shared budget cannot repair. In a follow-up on 192 questions we hold the selected keys and values fixed and move only the question and answer positions. Answer F1 falls by 37.13 points on Qwen2.5-0.5B and 5.13 on Qwen2.5-3B. Even shifting evidence and question together, away from the prompt header, costs the smaller model 28.13 points. Translating the entire prompt changes mean F1 by less than 0.1 point on both models. These results motivate evaluating access cost, block selection and positional effects separately before recommending shared retrieval.
 
 ## 1. How much should streams share?
 
 Consider eight questions about a paper. If every question consumes four blocks, separate retrieval issues 32 block requests. Forcing every question to share the same four blocks minimizes the union, but a question about the methods may need evidence that the other seven never request. A third option is to admit twelve blocks across the group and let each question choose four from those twelve. This limits offload traffic without increasing the number of tokens each stream attends to.
 
-We separate three decisions that can otherwise be conflated. **Admission** determines which distinct blocks the group may use. **Assignment** determines which admitted blocks each question reads. **Access** decides whether to gather exactly the requested blocks, bridge gaps or scan the file. Admission and assignment can change answers. Access must preserve the assigned tensors. This distinction lets us compare retrieval paths for identical answers and evaluate a quality tradeoff only when changing the assignment.
+Three physical decisions determine which states a stream receives. **Admission** determines which distinct blocks the group may use. **Assignment** determines which admitted blocks each question reads. **Access** decides whether to gather exactly the requested blocks, bridge gaps or scan the file. Admission and assignment can change answers. Access must preserve the assigned tensors. A fourth decision, the positions assigned to the retrieved states, can change answers even when the state selection stays fixed. We test it separately so that gains from a position transformation are never credited to an I/O strategy.
 
-Our evidence comes from two workloads. A synthetic ledger isolates overlap in full-attention traces and the costs of gathering one head. Grouped reading comprehension tests answers and the cost of reading complete multi-layer blocks. The two measurements have different units and cannot be combined into an end-to-end speedup.
+We begin with a synthetic ledger to isolate overlap in full-attention traces and the cost of gathering one head. We then evaluate grouped questions from SQuAD and QASPER, measure real multi-layer file reads and time serving through sixteen positions. Finally, we extend contexts with controlled distractors and test whether the decoder still uses the retrieved evidence. All timings come from one Apple M4 Max with 64 GB of unified memory. We use PyTorch eager attention, MPS and FP16 inference.
 
 ### Replay model
 
@@ -186,13 +186,104 @@ Relative to per-question reads, the union reduces mean first-token time by 15.3%
 
 Fresh compact prefill changes both timing and the states used for prediction. The apparent advantage of stored KV depends on amortizing article prefill and file creation. These measurements do not establish when a first visit pays for persistence. See the [service measurements](results/serve-mac/summary.csv).
 
-## 8. Implications
+## 8. A longer article changes the strongest baseline
+
+How should we extrapolate from the short-context experiment? Suppose each of n streams reads k blocks of b bytes, the file holds L blocks and the union has size U. Ignoring gaps, the three byte counts are Lb for a dense read, nkb for private sparse reads and Ub for the exact union. The byte saving relative to the cheaper alternative is therefore b × (min(L, nk) − U). Once L reaches nk, further growth cannot increase that saving at fixed U. A comparison only against dense reads can continue to improve indefinitely. The argument concerns bytes. Seeks, contention, gathering and decoding determine wall time.
+
+We test this distinction by starting at L = nk = 32 blocks and extending the context to 128 and 256 blocks. We sample 24 of the 48 SQuAD topics without replacement (seed 426). Each retains its eight questions and original evidence. We append disjoint sets of QASPER development papers as distractors, giving each group nested contexts of 2,048, 8,192 and 16,384 tokens. Each longer input starts with the exact shorter input. The article comes first, so the question moves farther from its evidence. This is a controlled distance test. It does not model uniformly scattered answers.
+
+We prefill the longest sequence in causal chunks of 512 tokens, persist its real 0.5B KV tensors, then expose just the prefix required at each length. We recompute lexical scores over the visible blocks and assign four blocks per question under cap twelve. Each topic receives all twelve combinations of length and path in shuffled order, once each, after a single union warmup on the first topic. For a given length, dense, private and union paths must generate identical answer strings. A fourth path admits each stream's top four without a shared cap and fetches the resulting union. Intervals resample the 24 topics as paired units, 10,000 draws. Context construction is outside the timed request.
+
+![First-token time, evidence coverage and answer quality as distractors grow](results/lengths-mac/lengths.svg)
+
+| Context | Dense read, ms | Private, ms | Exact union, ms | Uncapped union, ms | Capped F1 (%) |
+|---|---:|---:|---:|---:|---:|
+| 2,048 | 206.65 | 212.05 | 204.60 | 207.63 | 61.77 |
+| 8,192 | 223.59 | 218.09 | 208.38 | 208.34 | 46.79 |
+| 16,384 | 256.01 | 216.99 | 206.23 | 213.77 | 22.19 |
+
+The table gives time through sixteen positions. At 16,384 tokens the union saves 19.4% against dense (time ratio 0.806, interval 0.787–0.822), but only 5.0% against private sparse reads (0.950, 0.908–0.988). Dense traffic reaches 192 MiB, private traffic remains 24 MiB and the union requests 8.97 MiB. Its ratio to the uncapped union is 0.965 (0.917–1.007). At this length we have evidence for deduplicating requests but little evidence for a further latency benefit from constraining admission. The [length sweep](results/lengths-mac/summary.csv) records the three comparisons separately.
+
+**A discrepancy in quality.** Capped evidence coverage falls only from 77.60% to 76.04%, yet F1 falls 39.58 points (paired interval for the change −45.23 to −33.71). Removing the shared cap does not rescue the result. Uncapped F1 falls from 63.80 to 23.35. Coverage alone cannot distinguish a ranker that dropped critical surrounding words from a decoder that cannot use the retained evidence at its original distance.
+
+## 9. A controlled test of distance after retrieval
+
+The answer-bearing blocks in the preceding test often remained near the beginning of the context. Their physical copies were contiguous after retrieval, yet the attention calculation still placed the question thousands of positions away. Could the decoder lose access to information that had already been fetched?
+
+### Experimental separation
+
+We froze a [follow-up protocol](POSITION_PROTOCOL.md) after observing the length sweep and before running long-context inference on the other 24 SQuAD topics. These topics had been used in earlier short-context work. The follow-up uses 192 questions and distractors from disjoint sets of QASPER training papers. We specified one primary comparison on the 0.5B model. We then repeated all seven conditions on 3B as an exploratory replication, verifying the same question IDs, block assignments, annotated evidence and distractor sources across models.
+
+First, choose blocks within the first 2,048 tokens. Because attention is causal, these states cannot see the later distractors. Keep these tensors fixed and move the starting position of the question from the end of the short context to the end of the 16,384-token context. All question and answer positions move together. This isolates distance without changing rank, evidence, stored keys or values.
+
+Next, select four blocks per question using the entire 16,384-token context under cap twelve. We compare the original positions, removing the trailing gap alone, closing all gaps, and freshly prefilling the selected text contiguously. Removing only the trailing gap starts each question immediately after its own last retained block. Closing all gaps also moves the keys into consecutive positions after the header. Fresh prefill recomputes the states without discarded predecessors. A dense control exposes all context tokens to the question.
+
+### Changing coordinates without recomputing the prefix
+
+In the default rotary position embedding used here, write R(p) for the per-frequency rotation at position p. The stored key is R(p)k. Moving it to position q requires one additional rotation, R(q − p)R(p)k = R(q)k. We compute the rotations in FP32, cast back to FP16, leave values unchanged and preserve token order. The transformation changes explicit relative positions. It cannot undo the influence of earlier attention layers on k or the values. It therefore need not reproduce fresh prefill. We test the rotation against direct application of the model library's implementation.
+
+Position reassignment has precedent. [StreamingLLM](https://arxiv.org/abs/2309.17453) uses cache-relative positions for retained tokens in streaming inference. [InfLLM](https://arxiv.org/abs/2402.04617) retrieves distant information using a limited active window. Our question is how much quality changes when the same sparse selection is served at different coordinates, and whether this effect transfers between two model sizes.
+
+### Results
+
+| Positions and visible information | 0.5B F1 (%) | 3B F1 (%) |
+|---|---:|---:|
+| Short selection, short offset | 59.53 | 72.57 |
+| Same tensors, long offset | 22.40 | 67.44 |
+| Long selection, original positions | 22.63 | 67.42 |
+| Long selection, remove trailing gap | 53.21 | 69.61 |
+| Long selection, close all gaps | 58.96 | 68.57 |
+| Long selection, fresh compact prefill | 61.59 | 69.72 |
+| Full dense attention at 16,384 | 21.04 | 69.23 |
+
+![Paired changes in answer F1 with matched topics and selected blocks](results/positions-3b-mac/positions.svg)
+
+**Primary result.** Closing all gaps while preserving the long selection improves the smaller model by 36.33 F1 points (paired 95% interval 30.87 to 41.77). All 24 topic means improve. We use 10,000 whole-topic resamples with seed 973 as specified. Moving only the question in the short-selection control costs 37.13 points (−42.77 to −31.52). Reranking at the long offset changes F1 by just +0.23 points (−1.76 to +2.05) relative to the shifted short selection. These interventions identify a failure that can arise even when retrieval is unchanged.
+
+Most of the gain is available by moving the question alone. Removing the trailing gap adds 30.58 points (23.72 to 37.25). The extra 5.75 points from also rotating keys have an interval of −0.14 to +11.70. Fresh compact prefill is 2.64 points above rotated reuse, with an interval spanning zero. None of these comparisons establishes equivalence.
+
+**Model dependence.** The 3B change from closing all gaps is +1.15 points (−4.80 to +6.88). The difference in effects, 3B minus 0.5B, is −35.18 points (−42.83 to −27.88) under paired resampling of the same topics. Moving only the question costs the larger model 5.13 points. Dense attention on the smaller model also performs poorly. The data implicate long-distance use of front-loaded evidence in these checkpoints. They do not identify parameter count as its cause, nor do they imply a universal advantage for changing positions.
+
+### Is distance from the evidence sufficient to explain the effect?
+
+We returned to the smaller model and moved each entire padded SQuAD article from the front to the back of its 16,384-token context. The distractors moved to the front in their original order. We translated the selected block IDs under that permutation, checked that their token contents matched exactly, and processed them in their new document order. We recomputed full prefill for each layout because causal predecessors changed. This is a different intervention from moving the question alone.
+
+| Serving condition | Front F1 (%) | Back F1 (%) | Front ms | Back ms |
+|---|---:|---:|---:|---:|
+| Original positions, union | 22.63 | 26.62 | 206.64 | 195.08 |
+| Remove trailing gap, union | 53.21 | 24.33 | 204.39 | 197.47 |
+| Close all gaps, union | 58.96 | 58.21 | 203.57 | 200.54 |
+| Close all gaps, private | 58.96 | 58.21 | 208.06 | 205.54 |
+| Close all gaps, dense read | 58.96 | 58.21 | 247.44 | 239.71 |
+| Fresh compact prefill | 61.59 | 61.80 | 357.26 | 352.75 |
+
+We replay the fixed selections from real files. Times start after ranking and include reads, any position changes and sixteen decoding steps. We shuffle layout and method order and run each once per topic after warmup. The three access paths that close all gaps return identical generated strings within each layout. At the front, union time divided by private time is 0.978 (0.932 to 1.029). At the back it is 0.976 (0.935 to 1.016). The reduction against dense reads persists, while these intervals admit no gain against private sparse reads. We see no large latency penalty for compact positions in this experiment. We have not isolated the rotation kernel's cost.
+
+Moving the article close to the question does little by itself. At the back, closing all gaps improves F1 by 31.59 points (25.17 to 37.49), whereas removing just the trailing gap fails to help. For 136 questions every selected block belongs to the SQuAD article, so moving it preserves the order as well as the content of the visible blocks. The improvement on this subset is 29.87 points (21.76 to 37.26). Recomputed states still have different causal predecessors. The next diagnostic removes that ambiguity.
+
+### Move the gap without changing the content
+
+We freeze the cached states from the 2,048-token selection and vary only rotary coordinates. Let H denote the prompt header, E the retained evidence and Q the question with its generated continuation. A shift adds 14,336 to every coordinate in a specified group. This experiment leaves the small gaps within E unchanged. The first two conditions reproduce the short and shifted scores above. The other two are post hoc controls.
+
+![Four coordinate assignments on the same frozen tensors](results/gap-3b-mac/gap.svg)
+
+Shifting E and Q together preserves their mutual distances but separates both from H. **Even with evidence just as close to the question, the smaller model loses 28.13 points** (−33.01 to −23.19). The 3B change is −1.05 (−3.73 to +1.62). The result rules out a pure question-to-evidence distance explanation for the smaller checkpoint. It does not distinguish the influence of particular system instructions from that of special tokens in the header.
+
+As a numerical control we translate H, E and Q together. In exact arithmetic the common rotation cancels from each query-key inner product. Mean F1 changes by −0.08 and −0.04 points on the two models. Three decoded strings on 0.5B and two on 3B change, consistent with a small numerical perturbation under mixed precision. These [controls](results/gap-mac/summary.csv) test relative geometry without adding a single distractor token. The before-gap and common-shift intervals use paired topic resampling, seed 936.
+
+## 10. Implications
 
 A shared fetch interface should expose two budgets. One limits how many distinct blocks cross the memory boundary. The other limits the number each decoder consumes. Collapsing the two budgets forces every question to read the same list. At the opposite extreme, independent selection discards opportunities to share near-substitutes. A practical optimizer should price the union and measure answer quality separately. Even a smaller union may be slower when deduplication dominates, as the fetch experiment illustrates.
 
-The next test is a discrete GPU with identical selected IDs and measured host traffic. Longer contexts can change both the transfer bottleneck and the difficulty of preserving relevant evidence. We have yet to establish a serving advantage over dense reads on that hardware. The [checkpoint](CHECKPOINT.md) includes the [article records](results/squad-mac), [paired analysis](results/squad-mac/summary.csv) and [matched control](results/squad-mac/pooled.txt).
+A deployment can start with three diagnostics. First compare with the cheaper of a shared dense read and private sparse reads. Next hold selected IDs fixed and check that changing the access plan preserves outputs. Finally, move a gap across those same states before blaming the ranker for degraded answers. A serving system can share storage up to the point where per-stream position changes diverge. If the same physical key needs different rotations for two consumers, the implementation must preserve the original or perform the adjustment during attention. Our implementation uses private gathered tensors.
+
+Evidence in these long inputs occupies one article amid unrelated research text. We have not tested diffuse multi-hop evidence, dynamic per-layer ranking, independently arriving sessions or sustained contention. The next test is a discrete GPU with identical selected IDs and measured host traffic. We have yet to establish a serving advantage over dense reads on that hardware. The [checkpoint](CHECKPOINT.md) includes the [article records](results/squad-mac), [paired analysis](results/squad-mac/summary.csv) and [matched control](results/squad-mac/pooled.txt).
 
 ## References
+
+Chaojun Xiao et al. (2024). [InfLLM: Training-Free Long-Context Extrapolation for LLMs with an Efficient Context Memory](https://arxiv.org/abs/2402.04617).
+
+Guangxuan Xiao et al. (2023). [Efficient Streaming Language Models with Attention Sinks](https://arxiv.org/abs/2309.17453). [Cache-relative position implementation](https://github.com/mit-han-lab/streaming-llm/blob/main/streaming_llm/pos_shift/modify_llama.py).
 
 Yaoqi Chen et al. (2025). [RetroInfer: A Vector Storage Engine for Scalable Long-Context LLM Inference](https://arxiv.org/abs/2505.02922).
 

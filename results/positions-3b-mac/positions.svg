@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 970 362" width="970" height="362">
+<title>Mean paired change in answer F1 and topic bootstrap intervals</title>
+<rect width="970" height="362" fill="white"/>
+<g font-family="Arial, sans-serif" fill="#15354b" font-size="17">
+<text x="5" y="28" font-size="22" fill="#15354b" text-anchor="start">Effect of changing positions</text>
+<path d="M692 20 L725 20" stroke="#00796b" stroke-width="4"/>
+<text x="733" y="26" font-size="17" fill="#15354b" text-anchor="start">0.5B</text>
+<path d="M820 20 L853 20" stroke="#754399" stroke-width="4"/>
+<text x="861" y="26" font-size="17" fill="#15354b" text-anchor="start">3B</text>
+<path d="M348.0 52 L348.0 290" stroke="#d5dfe6" stroke-width="1"/>
+<text x="348.0" y="313" font-size="16" fill="#15354b" text-anchor="middle">-40</text>
+<path d="M464.0 52 L464.0 290" stroke="#d5dfe6" stroke-width="1"/>
+<text x="464.0" y="313" font-size="16" fill="#15354b" text-anchor="middle">-20</text>
+<path d="M580.0 52 L580.0 290" stroke="#8190a0" stroke-width="2"/>
+<text x="580.0" y="313" font-size="16" fill="#15354b" text-anchor="middle">0</text>
+<path d="M696.0 52 L696.0 290" stroke="#d5dfe6" stroke-width="1"/>
+<text x="696.0" y="313" font-size="16" fill="#15354b" text-anchor="middle">20</text>
+<path d="M812.0 52 L812.0 290" stroke="#d5dfe6" stroke-width="1"/>
+<text x="812.0" y="313" font-size="16" fill="#15354b" text-anchor="middle">40</text>
+<text x="5" y="76" font-size="18" fill="#15354b" text-anchor="start">Move only the question</text>
+<text x="5" y="96" font-size="15" fill="#485a6d" text-anchor="start">Same keys, 2K to 16K offset</text>
+<path d="M331.9211630153287 69 L397.20493352329777 69" stroke="#00796b" stroke-width="3"/>
+<path d="M331.9211630153287 64 L331.9211630153287 74" stroke="#00796b" stroke-width="1.8"/>
+<path d="M397.20493352329777 64 L397.20493352329777 74" stroke="#00796b" stroke-width="1.8"/>
+<circle cx="364.65458060718765" cy="69" r="5" fill="#00796b"/>
+<text x="953" y="74" font-size="16" fill="#00796b" text-anchor="end">-37.1</text>
+<path d="M519.7103023737905 88 L579.3152115707516 88" stroke="#754399" stroke-width="3"/>
+<path d="M519.7103023737905 83 L519.7103023737905 93" stroke="#754399" stroke-width="1.8"/>
+<path d="M579.3152115707516 83 L579.3152115707516 93" stroke="#754399" stroke-width="1.8"/>
+<circle cx="550.246420991182" cy="88" r="5" fill="#754399"/>
+<text x="953" y="93" font-size="16" fill="#754399" text-anchor="end">-5.1</text>
+<text x="5" y="137" font-size="18" fill="#15354b" text-anchor="start">Remove trailing gap</text>
+<text x="5" y="157" font-size="15" fill="#485a6d" text-anchor="start">Question follows last block</text>
+<path d="M717.5616457778035 130 L796.0670637350454 130" stroke="#00796b" stroke-width="3"/>
+<path d="M717.5616457778035 125 L717.5616457778035 135" stroke="#00796b" stroke-width="1.8"/>
+<path d="M796.0670637350454 125 L796.0670637350454 135" stroke="#00796b" stroke-width="1.8"/>
+<circle cx="757.3495178215094" cy="130" r="5" fill="#00796b"/>
+<text x="953" y="135" font-size="16" fill="#00796b" text-anchor="end">+30.6</text>
+<path d="M563.8775377231375 149 L622.8697292449693 149" stroke="#754399" stroke-width="3"/>
+<path d="M563.8775377231375 144 L563.8775377231375 154" stroke="#754399" stroke-width="1.8"/>
+<path d="M622.8697292449693 144 L622.8697292449693 154" stroke="#754399" stroke-width="1.8"/>
+<circle cx="592.7314018063139" cy="149" r="5" fill="#754399"/>
+<text x="953" y="154" font-size="16" fill="#754399" text-anchor="end">+2.2</text>
+<text x="5" y="198" font-size="18" fill="#15354b" text-anchor="start">Close all gaps</text>
+<text x="5" y="218" font-size="15" fill="#485a6d" text-anchor="start">Reposition keys and question</text>
+<path d="M759.0447086151636 191 L822.2821537786415 191" stroke="#00796b" stroke-width="3"/>
+<path d="M759.0447086151636 186 L759.0447086151636 196" stroke="#00796b" stroke-width="1.8"/>
+<path d="M822.2821537786415 186 L822.2821537786415 196" stroke="#00796b" stroke-width="1.8"/>
+<circle cx="790.7000765430093" cy="191" r="5" fill="#00796b"/>
+<text x="953" y="196" font-size="16" fill="#00796b" text-anchor="end">+36.3</text>
+<path d="M552.1495267053341 210 L619.8774381199663 210" stroke="#754399" stroke-width="3"/>
+<path d="M552.1495267053341 205 L552.1495267053341 215" stroke="#754399" stroke-width="1.8"/>
+<path d="M619.8774381199663 205 L619.8774381199663 215" stroke="#754399" stroke-width="1.8"/>
+<circle cx="586.6560869378246" cy="210" r="5" fill="#754399"/>
+<text x="953" y="215" font-size="16" fill="#754399" text-anchor="end">+1.1</text>
+<text x="5" y="259" font-size="18" fill="#15354b" text-anchor="start">Reuse versus recompute</text>
+<text x="5" y="279" font-size="15" fill="#485a6d" text-anchor="start">Both with compact positions</text>
+<path d="M534.1429405018714 252 L595.150444744096 252" stroke="#00796b" stroke-width="3"/>
+<path d="M534.1429405018714 247 L534.1429405018714 257" stroke="#00796b" stroke-width="1.8"/>
+<path d="M595.150444744096 247 L595.150444744096 257" stroke="#00796b" stroke-width="1.8"/>
+<circle cx="564.7153551549643" cy="252" r="5" fill="#00796b"/>
+<text x="953" y="257" font-size="16" fill="#00796b" text-anchor="end">-2.6</text>
+<path d="M548.2903094967633 271 L597.7560550503995 271" stroke="#754399" stroke-width="3"/>
+<path d="M548.2903094967633 266 L548.2903094967633 276" stroke="#754399" stroke-width="1.8"/>
+<path d="M597.7560550503995 266 L597.7560550503995 276" stroke="#754399" stroke-width="1.8"/>
+<circle cx="573.3115928706961" cy="271" r="5" fill="#754399"/>
+<text x="953" y="276" font-size="16" fill="#754399" text-anchor="end">-1.2</text>
+<text x="578" y="344" font-size="17" fill="#15354b" text-anchor="middle">F1 point change  ·  95% paired article intervals</text>
+</g></svg>

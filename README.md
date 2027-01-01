@@ -3,9 +3,19 @@
 
 [Paper PDF](PAPER.pdf) · [Manuscript](PAPER.md) · [RTX 5080 checkpoint](CHECKPOINT.md) · [Mac results](results/mac-full) · [Original proposal](abstract.md)
 
+### Can the decoder use the blocks it retrieves?
+
+On 192 questions, moving the question 14,336 positions away from fixed cached blocks cost 37.13 F1 points on Qwen2.5-0.5B and 5.13 on 3B. Moving the evidence and question together still hurt the smaller model. Shifting the whole prompt preserved all relative distances and changed mean F1 by less than 0.1 point on either model.
+
+![The same cached tensors with different position gaps](results/gap-3b-mac/gap.svg)
+
+[Follow-up protocol](POSITION_PROTOCOL.md) · [Length sweep](results/lengths-mac/summary.csv) · [Cross-model effects](results/positions-3b-mac/comparison.txt) · [Matched placement replay](results/placement-mac/summary.csv)
+
 ### When does saving reads matter?
 
-On the M4 Max, the exact union cut file-backed retrieval time by 33% versus reading the article densely. Once we included ranking, retrieval and sixteen decoding positions, the means were 207.59 versus 208.07 ms. The paired interval includes no difference. The stronger result concerns where the quality loss comes from. On the 3B model, independent top-four selection lost 4.21 F1 points against dense attention. Sharing under a twelve-block limit lost another 2.37.
+At 16,384 tokens the exact union saved 19.4% over reading the whole file and 5.0% over separate sparse reads. These timings used the original positions. The strongest comparison changes with context length.
+
+In the original short-context run on the M4 Max, the exact union cut file-backed retrieval time by 33% versus reading the article densely. Once we included ranking, retrieval and sixteen decoding positions, the means were 207.59 versus 208.07 ms. The paired interval includes no difference. The stronger result concerns where the quality loss comes from. On the 3B model, independent top-four selection lost 4.21 F1 points against dense attention. Sharing under a twelve-block limit lost another 2.37.
 
 [Service timings](results/serve-mac/summary.csv) · [Retrieval repeat](results/storage-repeat/summary.csv) · [3B comparison](results/squad-3b-mac/comparison.txt) · [QASPER retrieval](results/qasper.csv)
 
