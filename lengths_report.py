@@ -1,6 +1,6 @@
 """Paired topic-level analysis of the length sweep."""
 import csv
-import hashlib
+from provenance import verify_source
 import json
 from pathlib import Path
 import sys
@@ -10,10 +10,10 @@ from lengths import LENGTHS,PATHS,TOPICS
 from storage import plan
 
 
-def validate(data,topic):
+def validate(data,topic,root):
     assert data["topic"]==topic and len(data["runs"])==len(PATHS)*len(LENGTHS)
     for name,digest in data["code"].items():
-        assert hashlib.sha256(Path(__file__).with_name(name).read_bytes()).hexdigest()==digest
+        verify_source(root, name, digest)
     assert data["shape"]==[256,24,2,2,64,64] and data["original"]<=min(LENGTHS)
     assert len(data["question_ids"])==len(data["gold"])==8
     cells={(r["size"],r["method"]):r for r in data["runs"]}
@@ -45,7 +45,7 @@ def main(root):
         assert not papers.intersection(data["source_papers"])
         papers.update(data["source_papers"])
         ids.update(data["question_ids"])
-        topics.append(validate(data,i))
+        topics.append(validate(data,i,root))
     assert len(ids)==192
     sample=np.random.default_rng(427).integers(0,len(topics),size=(10000,len(topics)))
     result=[]

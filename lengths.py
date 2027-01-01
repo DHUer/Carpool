@@ -1,11 +1,9 @@
 """Nested shared contexts with real KV files and equal-output access paths."""
-import fcntl
 import hashlib
 import json
 import os
 from pathlib import Path
 import random
-import sys
 import tarfile
 import tempfile
 import time
@@ -18,7 +16,7 @@ import qa
 import qasper
 from runtime import start,save
 from serve import decode
-from storage import fetch
+from storage import IO_MODE, before_read, configure_file, fetch
 
 LENGTHS=(2048,8192,16384)
 TOPICS=random.Random(426).sample(range(48),24)
@@ -112,8 +110,7 @@ def main():
         runs=[]
         with tempfile.TemporaryFile(dir=out) as file:
             fd=file.fileno()
-            if sys.platform=="darwin":
-                fcntl.fcntl(fd,fcntl.F_NOCACHE,1)
+            configure_file(fd)
             shape=tuple(packed.shape)
             file.write(memoryview(packed.numpy()).cast("B"))
             file.flush()
@@ -124,8 +121,7 @@ def main():
             rng.shuffle(jobs)
             answers={}
             for size,method in ([(2048,"union")] if warm else [])+jobs:
-                if sys.platform!="darwin":
-                    os.posix_fadvise(fd,0,0,os.POSIX_FADV_DONTNEED)
+                before_read(fd)
                 limit=size//qa.BLOCK
                 r,pred=measure(method,model,tok,head,blocks[:limit],qs,fd,(limit,*shape[1:]),sync)
                 if method!="unrestricted":
@@ -134,7 +130,7 @@ def main():
                     warm=False
                     continue
                 runs.append(dict(size=size,**r))
-        save(target,dict(code=code,topic=i,original=original,source_papers=sources,
+        save(target,dict(code=code,io_mode=IO_MODE,topic=i,original=original,source_papers=sources,
                          question_ids=[q["id"] for q in qs],gold=gold,build_seconds=build,
                          shape=shape,runs=runs))
         print(i,"complete",flush=True)

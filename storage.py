@@ -1,11 +1,10 @@
 """File-backed retrieval of real article KVs. Times end at a decoder-ready tensor."""
-import fcntl
+import sys
 import hashlib
 import json
 import os
 from pathlib import Path
 import random
-import sys
 import tempfile
 import time
 
@@ -13,6 +12,29 @@ import numpy as np
 import torch
 from qa import BLOCK, SHA, workload
 from runtime import save, start
+
+
+IO_MODE = {"darwin": "F_NOCACHE", "linux": "advisory_DONTNEED"}.get(
+    sys.platform, "buffered")
+
+
+def configure_file(fd):
+    if sys.platform == "darwin":
+        import fcntl
+        fcntl.fcntl(fd, fcntl.F_NOCACHE, 1)
+
+
+def before_read(fd):
+    if sys.platform == "linux":
+        os.posix_fadvise(fd, 0, 0, os.POSIX_FADV_DONTNEED)
+
+
+def read_at(fd, size, offset):
+    if hasattr(os, "pread"):
+        return os.pread(fd, size, offset)
+    # Windows. Each benchmark owns one descriptor and reads it serially.
+    os.lseek(fd, offset, os.SEEK_SET)
+    return os.read(fd, size)
 
 
 def runs(requests, gap):
@@ -44,7 +66,7 @@ def fetch(fd, shape, rows, policy, device):
     offset = 0
     for a,z in spans:
         size = stride*(z-a)
-        chunk = os.pread(fd, size, a*stride)
+        chunk = read_at(fd, size, a*stride)
         if len(chunk) != size:
             raise IOError("Short read")
         buf[offset:offset+size] = chunk
@@ -70,11 +92,11 @@ def main():
     assert all(env[k]==here[k] for k in ("model","revision","dtype"))
     header = tok.encode("<|im_start|>system\nAnswer with only the shortest exact span from the text. Do not explain.<|im_end|>\n<|im_start|>user\n")
     digest = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
-    mode = "F_NOCACHE" if sys.platform=="darwin" else "advisory_DONTNEED"
+    mode = IO_MODE
     for i,article in enumerate(json.loads(path.read_text())["data"]):
         target = out/f"storage-{i:02d}.json"
         ref = refroot/f"article-{i:02d}.json"
-        provenance = dict(code=digest, trace=hashlib.sha256(ref.read_bytes()).hexdigest(), mode=mode)
+        provenance = dict(code=digest, trace=hashlib.sha256(ref.read_text(encoding="utf-8").encode("utf-8")).hexdigest(), mode=mode)
         if target.exists():
             assert json.loads(target.read_text())["provenance"]==provenance
             continue
@@ -91,8 +113,7 @@ def main():
         timings = []
         with tempfile.TemporaryFile(dir=out) as file:
             fd = file.fileno()
-            if sys.platform=="darwin":
-                fcntl.fcntl(fd,fcntl.F_NOCACHE,1)
+            configure_file(fd)
             file.write(memoryview(packed.numpy()).cast("B"))
             file.flush()
             os.fsync(fd)
@@ -107,8 +128,7 @@ def main():
             for rep in range(-1,3):
                 rng.shuffle(jobs)
                 for policy,rows,access in jobs:
-                    if sys.platform!="darwin":
-                        os.posix_fadvise(fd,0,0,os.POSIX_FADV_DONTNEED)
+                    before_read(fd)
                     sync()
                     start_ns = time.perf_counter_ns()
                     result,n,amount = fetch(fd,shape,rows,access,device)

@@ -1,6 +1,6 @@
 """Compare service time on identical groups of eight requests."""
 import csv
-import hashlib
+from provenance import verify_source
 import json
 from pathlib import Path
 import sys
@@ -13,7 +13,7 @@ data={m:[] for m in methods}
 for i in range(48):
     record=json.loads((root/f"serve-{i:02d}.json").read_text())
     for name,digest in record["code"].items():
-        assert hashlib.sha256(Path(__file__).with_name(name).read_bytes()).hexdigest()==digest
+        verify_source(root, name, digest)
     assert sorted(m["method"] for m in record["runs"])==sorted(methods)
     primary=json.loads((ref/f"article-{i:02d}.json").read_text())["policies"]["cap12"]
     alt=json.loads((ref/f"context-{i:02d}.json").read_text())["records"]["cap12"]["compact"]

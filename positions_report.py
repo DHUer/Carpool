@@ -1,6 +1,6 @@
 """Predeclared paired article analysis. Regenerate from per-question metrics."""
 import csv
-import hashlib
+from provenance import verify_source
 import json
 from pathlib import Path
 import sys
@@ -21,7 +21,7 @@ def read(root):
         assert not sources.intersection(data["source"])
         sources.update(data["source"])
         for file,digest in data["code"].items():
-            assert hashlib.sha256(Path(__file__).with_name(file).read_bytes()).hexdigest()==digest
+            verify_source(root, file, digest)
         for size in (SHORT,LONG):
             rows=data["choices"][str(size)]
             assert len(rows)==8 and len(np.unique(rows))<=12

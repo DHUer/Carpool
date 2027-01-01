@@ -1,11 +1,9 @@
 """End-to-end question serving after file creation on a shared, known context."""
-import fcntl
 import hashlib
 import json
 import os
 from pathlib import Path
 import random
-import sys
 import tempfile
 import time
 
@@ -13,7 +11,7 @@ import torch
 from transformers import DynamicCache
 from qa import BLOCK, SHA, evaluate, scores, select, workload
 from runtime import start, save
-from storage import fetch
+from storage import IO_MODE, before_read, configure_file, fetch
 
 
 def decode(model,tok,past,questions,length,sync):
@@ -109,8 +107,7 @@ def main():
         del kv,prefix
         with tempfile.TemporaryFile(dir=out) as file:
             fd=file.fileno()
-            if sys.platform=="darwin":
-                fcntl.fcntl(fd,fcntl.F_NOCACHE,1)
+            configure_file(fd)
             file.write(memoryview(packed.numpy()).cast("B"))
             file.flush()
             os.fsync(fd)
@@ -119,15 +116,14 @@ def main():
             random.Random(940+i).shuffle(methods)
             results=[]
             for method in (methods*2 if warm else methods):
-                if sys.platform!="darwin":
-                    os.posix_fadvise(fd,0,0,os.POSIX_FADV_DONTNEED)
+                before_read(fd)
                 record=serve(model,tok,header,blocks,qs,fd,shape,head,full,method,sync)
                 expected=compact if method=="compact" else ref
                 assert record["blocks"]==ref["blocks"]
                 assert record["em"]==expected["em"] and record["f1"]==expected["f1"]
                 results.append(record)
             warm=False
-        save(target,dict(code=code,runs=results[-4:]))
+        save(target,dict(code=code,io_mode=IO_MODE,runs=results[-4:]))
         print(i,flush=True)
 
 

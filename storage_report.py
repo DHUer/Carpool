@@ -1,6 +1,7 @@
 """Verify read plans and aggregate across articles, taking medians within article."""
 import csv
 import hashlib
+from provenance import verify_source
 import json
 from pathlib import Path
 import sys
@@ -10,15 +11,14 @@ import numpy as np
 from storage import plan
 
 root, traces = map(Path,sys.argv[1:])
-digest = hashlib.sha256(Path(__file__).with_name("storage.py").read_bytes()).hexdigest()
 policies = ("individual","cap12","cap8")
 access = ("private","union","bridge","dense")
 cells = {(p,a):[] for p in policies for a in access}
 for i in range(48):
     run = json.loads((root/f"storage-{i:02d}.json").read_text())
     trace = traces/f"article-{i:02d}.json"
-    assert run["provenance"]["code"] == digest
-    assert run["provenance"]["trace"] == hashlib.sha256(trace.read_bytes()).hexdigest()
+    verify_source(root, "storage.py", run["provenance"]["code"])
+    assert run["provenance"]["trace"] == hashlib.sha256(trace.read_text(encoding="utf-8").encode("utf-8")).hexdigest()
     ref = json.loads(trace.read_text())["policies"]
     assert len(run["runs"])==36
     count,*shape = run["shape"]

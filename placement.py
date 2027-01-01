@@ -1,11 +1,9 @@
 """Relocate the entire evidence article without changing which source blocks are selected."""
-import fcntl
 import hashlib
 import json
 import os
 from pathlib import Path
 import random
-import sys
 import tempfile
 import time
 
@@ -14,7 +12,7 @@ import qa
 from positions import HEADER,LONG,mode_input,prefill,tasks
 from runtime import start,save
 from serve import decode
-from storage import fetch
+from storage import IO_MODE, before_read, configure_file, fetch
 
 CASES=(("original","union"),("trim","union"),("rotate","union"),
        ("rotate","private"),("rotate","dense"),("fresh","text"))
@@ -34,8 +32,7 @@ def relocate(tokens,rows,article_blocks):
 
 
 def run(model,tok,sync,head,full,qs,rows,fd,shape,mode,access):
-    if sys.platform!="darwin":
-        os.posix_fadvise(fd,0,0,os.POSIX_FADV_DONTNEED)
+    before_read(fd)
     sync()
     start_ns=time.perf_counter_ns()
     kv=None
@@ -82,8 +79,7 @@ def main():
             records=[]
             with tempfile.TemporaryFile(dir=out) as file:
                 fd=file.fileno()
-                if sys.platform=="darwin":
-                    fcntl.fcntl(fd,fcntl.F_NOCACHE,1)
+                configure_file(fd)
                 file.write(memoryview(packed.numpy()).cast("B"))
                 file.flush()
                 os.fsync(fd)
@@ -97,7 +93,7 @@ def main():
                         assert all(ref["modes"][mode][key]==r[key] for key in ("em","f1"))
                     records.append(r)
                 warm=False
-            save(target,dict(code=code,layout=layout,topic=i,article_blocks=n,rows=selected,
+            save(target,dict(code=code,io_mode=IO_MODE,layout=layout,topic=i,article_blocks=n,rows=selected,
                              runs=records[-len(CASES):]))
             print(i,layout,flush=True)
 

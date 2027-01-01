@@ -1,6 +1,6 @@
 """Separate header displacement from displacement between context and question."""
 import csv
-import hashlib
+from provenance import verify_source
 import json
 from pathlib import Path
 import sys
@@ -19,7 +19,7 @@ def main(root,source):
         assert r["modes"]["base"]==ref["modes"]["short"]
         assert r["modes"]["after"]==ref["modes"]["shift"]
         for f,digest in r["code"].items():
-            assert hashlib.sha256(Path(__file__).with_name(f).read_bytes()).hexdigest()==digest
+            verify_source(root, f, digest)
         for name in CONDITIONS:
             assert len(r["modes"][name]["f1"])==8
             assert all(0<=x<=1 for x in r["modes"][name]["f1"])

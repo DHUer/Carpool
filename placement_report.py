@@ -1,6 +1,6 @@
 """Topic bootstrap with front and back layout paired within each resample."""
 import csv
-import hashlib
+from provenance import verify_source
 import json
 from pathlib import Path
 import sys
@@ -21,7 +21,7 @@ def load(root,source):
             obj=json.loads((root/f"{layout}-{i:02d}.json").read_text())
             assert (obj["topic"],obj["layout"])==(i,layout)
             for file,digest in obj["code"].items():
-                assert hashlib.sha256(Path(__file__).with_name(file).read_bytes()).hexdigest()==digest
+                verify_source(root, file, digest)
             n=obj["article_blocks"]
             translated=[sorted((b-n)%256 for b in row) for row in rows]
             assert obj["rows"]==(rows if layout=="front" else translated)
