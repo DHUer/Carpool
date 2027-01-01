@@ -1,0 +1,305 @@
+{
+  "provenance": {
+    "code": "432302cfdefd90870f16914eca6fc8f1443d0fe5f5c174f290d100470c1cbbfe",
+    "trace": "7441e7f25480fca5f01b1ffbc36991e3b879917a616958492dbe5e2282f7a4d9",
+    "mode": "F_NOCACHE"
+  },
+  "shape": [
+    15,
+    24,
+    2,
+    2,
+    64,
+    64
+  ],
+  "runs": [
+    {
+      "rep": 0,
+      "policy": "cap8",
+      "access": "dense",
+      "reads": 1,
+      "bytes": 11796480,
+      "ms": 2.244333
+    },
+    {
+      "rep": 0,
+      "policy": "individual",
+      "access": "private",
+      "reads": 24,
+      "bytes": 25165824,
+      "ms": 3.892167
+    },
+    {
+      "rep": 0,
+      "policy": "cap12",
+      "access": "bridge",
+      "reads": 2,
+      "bytes": 10223616,
+      "ms": 1.956209
+    },
+    {
+      "rep": 0,
+      "policy": "individual",
+      "access": "dense",
+      "reads": 1,
+      "bytes": 11796480,
+      "ms": 2.156791
+    },
+    {
+      "rep": 0,
+      "policy": "cap8",
+      "access": "union",
+      "reads": 2,
+      "bytes": 6291456,
+      "ms": 1.686833
+    },
+    {
+      "rep": 0,
+      "policy": "cap12",
+      "access": "union",
+      "reads": 3,
+      "bytes": 9437184,
+      "ms": 1.79375
+    },
+    {
+      "rep": 0,
+      "policy": "cap12",
+      "access": "private",
+      "reads": 25,
+      "bytes": 25165824,
+      "ms": 3.777666
+    },
+    {
+      "rep": 0,
+      "policy": "cap8",
+      "access": "private",
+      "reads": 23,
+      "bytes": 25165824,
+      "ms": 4.9425
+    },
+    {
+      "rep": 0,
+      "policy": "cap8",
+      "access": "bridge",
+      "reads": 2,
+      "bytes": 6291456,
+      "ms": 1.488458
+    },
+    {
+      "rep": 0,
+      "policy": "individual",
+      "access": "bridge",
+      "reads": 1,
+      "bytes": 11796480,
+      "ms": 2.129791
+    },
+    {
+      "rep": 0,
+      "policy": "cap12",
+      "access": "dense",
+      "reads": 1,
+      "bytes": 11796480,
+      "ms": 2.053834
+    },
+    {
+      "rep": 0,
+      "policy": "individual",
+      "access": "union",
+      "reads": 2,
+      "bytes": 11010048,
+      "ms": 2.003625
+    },
+    {
+      "rep": 1,
+      "policy": "cap8",
+      "access": "union",
+      "reads": 2,
+      "bytes": 6291456,
+      "ms": 1.542542
+    },
+    {
+      "rep": 1,
+      "policy": "individual",
+      "access": "union",
+      "reads": 2,
+      "bytes": 11010048,
+      "ms": 1.980292
+    },
+    {
+      "rep": 1,
+      "policy": "cap12",
+      "access": "bridge",
+      "reads": 2,
+      "bytes": 10223616,
+      "ms": 1.936458
+    },
+    {
+      "rep": 1,
+      "policy": "cap8",
+      "access": "private",
+      "reads": 23,
+      "bytes": 25165824,
+      "ms": 4.990917
+    },
+    {
+      "rep": 1,
+      "policy": "cap8",
+      "access": "bridge",
+      "reads": 2,
+      "bytes": 6291456,
+      "ms": 1.538708
+    },
+    {
+      "rep": 1,
+      "policy": "individual",
+      "access": "private",
+      "reads": 24,
+      "bytes": 25165824,
+      "ms": 3.911083
+    },
+    {
+      "rep": 1,
+      "policy": "cap12",
+      "access": "dense",
+      "reads": 1,
+      "bytes": 11796480,
+      "ms": 2.138084
+    },
+    {
+      "rep": 1,
+      "policy": "individual",
+      "access": "dense",
+      "reads": 1,
+      "bytes": 11796480,
+      "ms": 2.067167
+    },
+    {
+      "rep": 1,
+      "policy": "cap8",
+      "access": "dense",
+      "reads": 1,
+      "bytes": 11796480,
+      "ms": 2.08575
+    },
+    {
+      "rep": 1,
+      "policy": "cap12",
+      "access": "private",
+      "reads": 25,
+      "bytes": 25165824,
+      "ms": 3.894416
+    },
+    {
+      "rep": 1,
+      "policy": "cap12",
+      "access": "union",
+      "reads": 3,
+      "bytes": 9437184,
+      "ms": 1.857167
+    },
+    {
+      "rep": 1,
+      "policy": "individual",
+      "access": "bridge",
+      "reads": 1,
+      "bytes": 11796480,
+      "ms": 2.168875
+    },
+    {
+      "rep": 2,
+      "policy": "cap8",
+      "access": "dense",
+      "reads": 1,
+      "bytes": 11796480,
+      "ms": 2.113625
+    },
+    {
+      "rep": 2,
+      "policy": "individual",
+      "access": "dense",
+      "reads": 1,
+      "bytes": 11796480,
+      "ms": 2.097291
+    },
+    {
+      "rep": 2,
+      "policy": "cap12",
+      "access": "bridge",
+      "reads": 2,
+      "bytes": 10223616,
+      "ms": 1.975541
+    },
+    {
+      "rep": 2,
+      "policy": "individual",
+      "access": "union",
+      "reads": 2,
+      "bytes": 11010048,
+      "ms": 2.05525
+    },
+    {
+      "rep": 2,
+      "policy": "cap12",
+      "access": "private",
+      "reads": 25,
+      "bytes": 25165824,
+      "ms": 3.961709
+    },
+    {
+      "rep": 2,
+      "policy": "cap8",
+      "access": "private",
+      "reads": 23,
+      "bytes": 25165824,
+      "ms": 5.033625
+    },
+    {
+      "rep": 2,
+      "policy": "cap12",
+      "access": "union",
+      "reads": 3,
+      "bytes": 9437184,
+      "ms": 1.876542
+    },
+    {
+      "rep": 2,
+      "policy": "cap8",
+      "access": "union",
+      "reads": 2,
+      "bytes": 6291456,
+      "ms": 1.554417
+    },
+    {
+      "rep": 2,
+      "policy": "cap12",
+      "access": "dense",
+      "reads": 1,
+      "bytes": 11796480,
+      "ms": 2.255334
+    },
+    {
+      "rep": 2,
+      "policy": "cap8",
+      "access": "bridge",
+      "reads": 2,
+      "bytes": 6291456,
+      "ms": 1.655208
+    },
+    {
+      "rep": 2,
+      "policy": "individual",
+      "access": "bridge",
+      "reads": 1,
+      "bytes": 11796480,
+      "ms": 2.129708
+    },
+    {
+      "rep": 2,
+      "policy": "individual",
+      "access": "private",
+      "reads": 24,
+      "bytes": 25165824,
+      "ms": 3.886542
+    }
+  ]
+}

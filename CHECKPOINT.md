@@ -125,3 +125,106 @@ The report checks that questions with identical block sets under both selectors
 obtain identical EM and F1. Inspect any mismatch before comparing selectors.
 
 Regenerate the figure with `python frontier.py "$out"` after qa_report.py.
+
+## Selection, context and storage controls
+
+Complete the grouped SQuAD run first. Use the same model, device and SQUAD
+environment variable. For the Mac, replace cuda with mps and use the existing
+results/squad-mac trace. The inference scripts accept the same --local option.
+The original CPU data source for QASPER is a public Allen Institute archive.
+
+```bash
+set -euo pipefail
+export TRACE=results/squad-rtx5080
+python context_control.py --device cuda --out "$TRACE"
+python context_report.py "$TRACE"
+python round_robin.py --device cuda --out "$TRACE"
+python round_report.py "$TRACE" | tee "$TRACE/round.txt"
+export QASPER=../qasper-train-dev-v0.3.tgz
+curl -fLsS https://qasper-dataset.s3.us-west-2.amazonaws.com/qasper-train-dev-v0.3.tgz -o "$QASPER"
+python qasper.py results/qasper-check.csv
+python qasper_report.py results/qasper-check.csv
+python storage.py --device cuda --out results/storage-rtx5080
+python storage_report.py results/storage-rtx5080 "$TRACE"
+```
+
+QASPER needs the tokenizer only. Append a local tokenizer directory to
+qasper.py if offline. Expect 81 papers and 648 rows. The grouped QA controls
+each generate 48 records. The storage benchmark writes a temporary file on
+the output filesystem, precomputes all reference tensors, and checks bitwise
+equality for every fetch. It uses macOS F_NOCACHE or Linux POSIX_FADV_DONTNEED
+before reads on the respective platforms. On Linux the hint is advisory.
+Keep this on a local filesystem. Log storage hardware and OS separately.
+The timed output excludes the short, always-resident header. The application
+byte counts come from successful reads, with no claim of device-level I/O.
+Storage times on Mac were collected while the larger model was downloading.
+Use a quiet system to replicate and compare paths on the same machine.
+
+## 3B model replication
+
+The larger model uses the [Qwen research license](https://huggingface.co/Qwen/Qwen2.5-3B-Instruct/blob/aa8e72537993ba99e69dfaafa59ed015b17504d1/LICENSE).
+Review its terms for your intended use. No weights are redistributed.
+Use the same SQUAD environment and a fresh output directory. The scale
+launcher sets a pinned revision and checks the two weights files if --local
+is supplied. Reference inference uses FP16 and eager attention.
+
+```bash
+out=results/squad-3b-rtx5080
+python scale.py qa --device cuda --out "$out"
+python qa_report.py "$out"
+python scale.py pooled --device cuda --out "$out"
+python pooled_report.py "$out" | tee "$out/pooled.txt"
+```
+
+## Serving and comparisons
+
+After the 0.5B grouped and context runs, execute the four-path benchmark
+on an idle machine. With TRACE set to the grouped directory, the serving
+runner checks scores against full-context cached states and against fresh
+prefill for compact inputs. It uses the same storage API as storage.py.
+
+```bash
+python test_storage.py
+python rank_loss.py "$TRACE"
+python serve.py --device cuda --out results/serve-rtx5080
+python serve_report.py results/serve-rtx5080 "$TRACE"
+python model_report.py "$TRACE" results/squad-3b-rtx5080
+```
+
+Expect 48 serving files with four records each. rank_loss.py requires
+round-robin and pooled controls. model_report.py requires the native
+and 3B pooled runs and checks that both models received identical block
+selections. On Mac use mps, the corresponding Mac directories and the
+same local model path when offline.
+
+## Render the manuscript
+
+Run `python -m pip install typst==0.15.2` in a separate Python 3.12
+environment, then run `python render.py` in the repository root. The
+renderer supports the Markdown subset used by PAPER.md. Review the PDF
+after editing tables, links or section headings. The numerical discussion
+is authored from the recorded reports and does not update automatically.
+
+The 3B round-robin control follows the scale run. Supply the same --local
+3B path when offline.
+
+```bash
+out=results/squad-3b-rtx5080
+python round3.py --device cuda --out "$out"
+python round_report.py "$out" | tee "$out/round.txt"
+python rank_loss.py "$out"
+```
+
+The second Mac file retrieval pass is in results/storage-repeat. Use a
+fresh output directory for each repeat. The end-to-end test uses a single
+randomized pass after warmup and checks the output scores for all 384
+questions. The compact path recomputes prefill while all other paths
+start from an existing article file.
+
+## Check the saved measurements without inference
+
+Run `bash verify.sh` in the reference Python environment. It uses temporary
+copies for regenerated files and requires no model or raw dataset. The
+checks cover the new analysis, including recorded source hashes where
+available. They do not regenerate the primary inference measurements.
+Exact textual comparisons may be sensitive to NumPy formatting changes.

@@ -1,10 +1,18 @@
-# Carpool · When should concurrent decode streams share a KV scan?
+# Carpool · When does sharing KV reads improve decoding?
 
 ## Abstract
 
-Concurrent decoders can select overlapping regions of a common context. How much of that overlap translates into faster retrieval? We trace full attention under 32 concurrent questions over a synthetic ledger and replay sparse block requests. With eight persistent slots per KV group, coordinating requests within each step reduces logical misses from 2,207 to 404 relative to a shared LRU. Yet on an M4 Max, grouping the requests is slower than independent gathering at the model's native block size for all six concurrency levels. Larger synthetic blocks shift the advantage toward dense transfers. We then separate the number of blocks admitted across streams from the number each decoder consumes. On 384 grouped SQuAD questions, discounting redundant relevance improves answer F1 by 3.31 points over pooled relevance at an eight-block limit. A twelve-block limit reduces distinct requests by 27.0% relative to independent selection with an estimated 1.00-point F1 loss. End-to-end offloaded throughput remains open.
+Eight questions can each attend to four blocks without requesting 32 distinct blocks from storage. How much sharing preserves answer quality, and when does it save time? We distinguish a per-stream attention limit from a shared admission limit and study a submodular rule for allocating the latter. On 384 grouped SQuAD questions, a twelve-block limit reduces distinct block demand by 27.0% relative to independent top-four retrieval. Estimated answer F1 falls by 1.00 and 2.37 points on 0.5B and 3B models respectively. Greedy admission improves over pooled relevance, but a simple round-robin baseline is competitive. On an M4 Max, reading the exact union of real KV tensors takes a third less time than reading the full file and gathering the same blocks. The advantage shrinks to 0.2% over sixteen decoding positions, with an interval spanning zero. Useful sharing depends on how much quality is lost beyond ordinary sparsification and how much of the runtime goes to retrieval.
 
-## 1. Sharing opportunities
+## 1. How much should streams share?
+
+Consider eight questions about a paper. If every question consumes four blocks, separate retrieval issues 32 block requests. Forcing every question to share the same four blocks minimizes the union, but a question about the methods may need evidence that the other seven never request. A third option is to admit twelve blocks across the group and let each question choose four from those twelve. This limits offload traffic without increasing the number of tokens each stream attends to.
+
+We separate three decisions that can otherwise be conflated. **Admission** determines which distinct blocks the group may use. **Assignment** determines which admitted blocks each question reads. **Access** decides whether to gather exactly the requested blocks, bridge gaps or scan the file. Admission and assignment can change answers. Access must preserve the assigned tensors. This distinction lets us compare retrieval paths for identical answers and evaluate a quality tradeoff only when changing the assignment.
+
+Our evidence comes from two workloads. A synthetic ledger isolates overlap in full-attention traces and the costs of gathering one head. Grouped reading comprehension tests answers and the cost of reading complete multi-layer blocks. The two measurements have different units and cannot be combined into an end-to-end speedup.
+
+### Replay model
 
 For each layer and KV head, let Sᵢ be stream i's set of blocks and R the blocks resident before a step. Independent gathering requests Σᵢ |Sᵢ| blocks. A shared scan needs only |(∪ᵢ Sᵢ) ∖ R| new blocks if it serves resident hits first and distributes each miss to all consumers. We compare with a shared LRU servicing streams sequentially. Both simulations retain the same final LRU order. This isolates within-step duplication and eviction from replacement policy.
 
@@ -38,9 +46,9 @@ These are medians over 11 repetitions. Only 8 KiB corresponds to the traced head
 
 In a post hoc analysis, we choose the lowest median policy per payload and stream count on repetitions 0–4. On repetitions 5–10 the choice matches the fastest median in all 18 cells. The union wins only at 64 KiB and 16 streams. Summing one test median per cell gives 6.94 ms for the table versus 8.01 ms for dense, the best fixed policy. This estimates a 13.4% reduction under equal weighting. It excludes calibration and dispatch overhead and reuses the same trace. It tests timing stability only.
 
-## 4. Scope
+## 4. From an oracle trace to an online decision
 
-Unified memory cannot establish PCIe or NVMe savings. The next experiment should replay identical block IDs on the RTX 5080 and recalibrate the table. A serving evaluation must then include online selection, attention computation, physical traffic counters and task accuracy on diverse long contexts. See the [checkpoint](CHECKPOINT.md) and [raw measurements](results/mac-full).
+An oracle trace tells us which blocks to fetch only after computing full attention. We therefore ask how much a previous query position predicts the next. At positions 1–7 the previous position's eight highest-mass blocks per stream retain 80.27% of shared-context mass on distinct questions, compared with 81.80% for the current oracle. Freezing the first eight-block list for each stream retains 79.61%. The [predictor replay](results/mac-full/predict.csv) uses trajectories generated with full attention. Sparse decoding could change both subsequent tokens and rankings. To avoid assuming that a full-attention trajectory remains available online, the next experiment ranks article blocks from the question text before decoding and then generates new answers.
 
 ## 5. Allocating a shared retrieval budget
 
@@ -62,7 +70,7 @@ All policies share a dense prefill of the article. We gather selected keys and v
 
 We report paired percentile intervals from 10,000 resamples of entire articles with replacement, seed 42. These intervals describe variation across the observed articles under an exchangeability assumption. They omit sampling variation across models, prompt templates and choices of question. Multiple exploratory contrasts receive no multiplicity correction. The dense prefix is already resident during gathering. Union counts are logical costs for a potential offloaded implementation.
 
-[RetroInfer](https://arxiv.org/abs/2505.02922) couples a vector index to GPU–CPU buffer management. Our selector instead isolates how one shared admission limit couples the questions. A direct throughput comparison requires a common storage backend, a matching accuracy constraint and longer contexts.
+[RetroInfer](https://arxiv.org/abs/2505.02922) couples a vector index to GPU–CPU buffer management. Our selector instead isolates how one shared admission limit couples the questions. A direct throughput comparison requires a common storage backend, a matching accuracy constraint and longer contexts. [PagedAttention](https://arxiv.org/abs/2309.06180) supports sharing KV pages across requests. The admission problem here begins after the shared context exists, when different questions nominate different subsets of its pages.
 
 ### Results on 384 questions
 
@@ -85,8 +93,117 @@ We report paired percentile intervals from 10,000 resamples of entire articles w
 
 The dense control scores below independent retrieval by 3.24 points, with a paired interval for independent minus dense of −0.60 to +7.34. The observations are consistent with both a small loss and a retrieval benefit. Article lengths range from 9 to 31 blocks. These short contexts, one small model and one question selection per paragraph limit extrapolation. The allocation experiment was exploratory, including the addition of the pooled comparison after initial results.
 
-## 6. Implications
+## 6. Does the optimizer protect the right blocks?
+
+### A rank-based counterexample
+
+A cheaper alternative simply cycles through questions, admitting their first-ranked blocks, then their second-ranked blocks, and so on. It skips duplicates until reaching the cap. The original question order breaks ties. Each question then keeps its four best admitted blocks. When C is at least the number of distinct first choices, round robin guarantees every question its top hit. Maximizing total lexical value has no such guarantee.
+
+At cap eight, round robin scores **60.10 F1** against greedy's 58.97. The paired difference for greedy minus round robin is −1.13 points (95% interval −4.14 to +1.89). At twelve, the scores are 64.34 and 64.83 respectively, a difference of +0.49 (−1.27 to +2.33). We cannot establish an advantage over this simple baseline.
+
+The [rank decomposition](results/squad-mac/rank.csv) suggests why. Greedy retains an average of 2.54 blocks from each independent top four at cap eight. Round robin retains fewer, 2.23, yet always keeps the first choice. Greedy drops that first choice for 55 of 384 questions. Those 55 contribute 5.33 of the 6.86 lost F1 points versus independent retrieval. This is an accounting identity. Those questions may also be harder or lose more lower-ranked evidence. It motivates testing a first-choice constraint without claiming that forcing a particular block recovers the loss.
+
+### A second domain
+
+We repeat retrieval on the [QASPER](https://arxiv.org/abs/2105.03011) v0.3 development split. We concatenate all full-text paragraphs in order. We require at least 768 tokens and four questions whose first eligible answer annotation cites only paragraphs that each match exactly once. We take the first four such questions. This excludes ambiguous matches, figure-only questions and papers with too few supported questions. Of 281 papers, 81 qualify, yielding 324 questions. Lengths range from 1,743 to 20,112 tokens with median 4,558. We score each question by the fraction of annotated paragraph tokens retrieved, then average equally across questions. We do not generate answers on this dataset.
+
+| Admission rule | Recall at cap 8 (%) | Recall at cap 12 (%) |
+|---|---:|---:|
+| Pooled | 14.40 | 16.60 |
+| Greedy | 16.23 | 18.75 |
+| Round robin | 16.93 | 18.56 |
+| Independent, unrestricted | 19.34 | 19.34 |
+
+Paired bootstrap intervals resample whole papers. At cap eight, greedy gains 1.83 recall points over pooled (0.15 to 3.59) and differs from round robin by −0.70 (−2.70 to +1.36). At cap twelve, the corresponding differences are +2.15 (+0.40 to +3.94) and +0.19 (−0.79 to +1.12). Even independent lists recover all cited tokens on just 2.47% of questions. The local limit of 256 tokens and lexical ranker are serious constraints here. Relaxing shared admission alone cannot resolve them.
+
+### Do retained states carry the missing context?
+
+[CacheBlend](https://arxiv.org/abs/2405.16444) studies how to combine cached chunks that lacked the appropriate preceding context. Here the situation is reversed. A retained key or value can encode information from omitted predecessors. We recompute the exact same retained SQuAD token IDs twice. The first control keeps gaps in rotary positions, including the original question offset. The second packs the tokens contiguously and moves the question with them. The header, decoder, selected IDs and order remain fixed.
+
+| Selection | Full prefill then gather | Recompute with gaps | Recompute compactly |
+|---|---:|---:|---:|
+| Independent | 65.83 | 65.09 | 65.65 |
+| Greedy, cap 12 | 64.83 | 63.18 | 63.27 |
+| Common | 40.03 | 41.47 | 39.03 |
+
+Entries are answer F1 times 100. At cap twelve the cached minus gapped difference is +1.65 points (−1.62 to +4.81). Even among 80 questions missing some annotated evidence, the point difference is only +1.23 (−6.01 to +8.96). The [paired controls](results/squad-mac/context.csv) leave the sign uncertain. They do not establish equivalence or rule out context leakage.
+
+### The quality price depends on the model
+
+We repeat the grouped QA comparison using Qwen2.5-3B-Instruct. The [cross-model audit](results/squad-3b-mac/comparison.txt) checks question identifiers, annotated evidence and selected blocks one by one. Both models receive identical block choices. The measured quantity is answer F1 times 100.
+
+| Selection | 0.5B | 3B |
+|---|---:|---:|
+| Dense attention | 62.59 | 78.89 |
+| Independent top four | 65.83 | 74.68 |
+| Greedy, cap 12 | 64.83 | 72.31 |
+| Round robin, cap 12 | 64.34 | 72.14 |
+| Pooled, cap 12 | 62.17 | 69.51 |
+| Greedy, cap 8 | 58.97 | 65.42 |
+| Round robin, cap 8 | 60.10 | 67.55 |
+| Pooled, cap 8 | 55.65 | 60.21 |
+| Common four | 40.03 | 42.67 |
+
+For the larger model, moving from dense attention to independent top four costs 4.21 points. Capping the resulting union at twelve using greedy admission costs a further 2.37 points (95% interval for the loss 0.55 to 4.26). The total difference from dense attention is 6.58 points. This decomposition separates the price of local sparsity from the additional price of sharing. A comparison with dense attention alone hides that distinction.
+
+The 3B results also reproduce the concentration of loss. Under cap eight the same 55 questions missing their first choice contribute 7.21 of the 9.25 lost points. Greedy minus round robin is −2.13 points at eight (−5.63 to +1.40) and +0.17 at twelve (−1.38 to +1.71). The guarantee for greedy controls its own lexical objective. It gives no reason to prefer it over rank-based allocation on this answer metric.
+
+The independent-minus-dense difference shifts by −7.45 points across model sizes (paired interval −12.35 to −2.82). We use the same article resample for both models. In contrast, the change in the cap-twelve penalty relative to independent selection is −1.36 points (−3.65 to +1.00) on the signed F1 scale. Thus the evidence of a model interaction is stronger for local sparsity than for cross-stream admission. The two checkpoints belong to one model family. We cannot attribute the difference solely to parameter count.
+
+## 7. What happens when KV actually comes from a file?
+
+We persist real Qwen2.5-0.5B-Instruct article tensors in block-major order. Each 64-token block holds 24 layers, keys and values, two KV heads and 64 FP16 components per head, or 768 KiB. A short common header remains outside the file. We time plan construction, synchronous file reads, transfer to MPS and rearrangement into contiguous per-layer tensors for eight questions. Each output must equal the direct in-memory gather bit for bit. We exclude prefill, file creation, question ranking and model execution. The input IDs come from the same SQuAD selections as the quality experiment.
+
+We compare contiguous runs per question, the exact union of runs across questions, a union that also bridges single missing blocks, and one dense read. For the simple cost model of a fixed cost per read plus a linear cost per byte, joining two runs saves one fixed cost and adds the cost of the gap. Each gap decision is independent. Bridging is optimal exactly when its extra byte cost is at most the saved fixed cost, with either choice optimal on ties. We check this rule against exhaustive partitions of small request sets. Real read times need not be linear.
+
+| Cap 12, eight questions | MiB requested | Reads | Mean ms | Time relative to dense |
+|---|---:|---:|---:|---:|
+| Per question | 24.00 | 25.35 | 3.888 | 1.387 |
+| Exact union | 8.94 | 5.81 | 1.844 | 0.658 |
+| Bridge one block | 11.06 | 2.98 | 2.135 | 0.762 |
+| Dense | 15.89 | 1.00 | 2.802 | 1.000 |
+
+Each entry averages 48 articles. We shuffle the twelve access and selection combinations, warm each once and take each article's median over three repetitions. The exact union beats the dense read on all 48 articles at cap twelve. Its ratio of summed medians is 0.658 (paired article bootstrap interval 0.634–0.685). The corresponding ratios are 0.828 for independent lists and 0.527 for cap eight. Bridging one gap saves calls but increases elapsed time. This result differs from the small synthetic one-head benchmark because both the storage path and the bytes grouped under one index have changed.
+
+These are successful application reads on macOS using F_NOCACHE on an immediately written temporary file. The flag does not establish physical media traffic. A model download ran concurrently. We report this first pass separately from any quiet-machine replication. No physical PCIe or NVMe counters were collected. The [storage report](results/storage-mac/summary.csv) measures only retrieval. A gain of roughly one millisecond here can be negligible once decoding is included.
+
+### Which savings survive decoding?
+
+After the model download finished, we repeated the file benchmark. Exact union at cap twelve took 1.94 ms versus 2.89 ms for dense, winning on 46 of 48 articles. The [replication](results/storage-repeat/summary.csv) gives a time ratio of 0.670 (0.633 to 0.710).
+
+We also examine the serving cost after an index and article file already exist. We score blocks from their decoded text, assign four per stream under cap twelve, fetch the selected KV, attach the resident header, tokenize the questions and generate 16 greedy positions for all eight questions. We measure time to the first generated ID and through the sixteenth, synchronizing at both boundaries. We exclude article preprocessing, file construction, answer detokenization and scoring. One randomized pass per article follows a warmup on the first article. Each path must reproduce the recorded exact match and F1 for every question. A fourth path runs fresh prefill on the selected text in compact positions. It needs no article KV file and can generate different answers.
+
+| Access path | First token (ms) | Sixteen positions (ms) | F1 (%) |
+|---|---:|---:|---:|
+| Per-question reads | 43.87 | 215.06 | 64.83 |
+| Dense file read, then select | 38.15 | 208.07 | 64.83 |
+| Exact union | 37.16 | 207.59 | 64.83 |
+| Fresh compact prefill | 194.60 | 365.68 | 63.27 |
+
+A dense **file read** still gathers four blocks per question before decoding. Dense **attention** in the earlier quality table instead uses every block. Conflating these baselines would attribute a change in attention work to the storage plan.
+
+Relative to per-question reads, the union reduces mean first-token time by 15.3% and total time by 3.5%. Against the stronger dense-read path, the paired ratios are 0.974 (0.942 to 1.010) and 0.998 (0.982 to 1.013). A one-third retrieval improvement yields no clear total-time improvement in this regime. In the separate retrieval run dense access accounts for only about 1.4% of the measured serving time. Amdahl's law therefore predicts a whole-query gain below 0.5% if only that component becomes one third faster. This estimate combines component times from two experiments.
+
+Fresh compact prefill changes both timing and the states used for prediction. The apparent advantage of stored KV depends on amortizing article prefill and file creation. These measurements do not establish when a first visit pays for persistence. See the [service measurements](results/serve-mac/summary.csv).
+
+## 8. Implications
 
 A shared fetch interface should expose two budgets. One limits how many distinct blocks cross the memory boundary. The other limits the number each decoder consumes. Collapsing the two budgets forces every question to read the same list. At the opposite extreme, independent selection discards opportunities to share near-substitutes. A practical optimizer should price the union and measure answer quality separately. Even a smaller union may be slower when deduplication dominates, as the fetch experiment illustrates.
 
-The next test is a discrete GPU with identical selected IDs and measured host traffic. Only after measuring selector cost, data movement, attention and decoding together can we claim a serving speedup. The [checkpoint](CHECKPOINT.md) includes the [article records](results/squad-mac), [paired analysis](results/squad-mac/summary.csv) and [matched control](results/squad-mac/pooled.txt).
+The next test is a discrete GPU with identical selected IDs and measured host traffic. Longer contexts can change both the transfer bottleneck and the difficulty of preserving relevant evidence. We have yet to establish a serving advantage over dense reads on that hardware. The [checkpoint](CHECKPOINT.md) includes the [article records](results/squad-mac), [paired analysis](results/squad-mac/summary.csv) and [matched control](results/squad-mac/pooled.txt).
+
+## References
+
+Yaoqi Chen et al. (2025). [RetroInfer: A Vector Storage Engine for Scalable Long-Context LLM Inference](https://arxiv.org/abs/2505.02922).
+
+Pradeep Dasigi et al. (2021). [A Dataset of Information-Seeking Questions and Answers Anchored in Research Papers](https://arxiv.org/abs/2105.03011).
+
+Woosuk Kwon et al. (2023). [Efficient Memory Management for Large Language Model Serving with PagedAttention](https://arxiv.org/abs/2309.06180).
+
+Pranav Rajpurkar et al. (2016). [SQuAD: 100,000+ Questions for Machine Comprehension of Text](https://arxiv.org/abs/1606.05250).
+
+Jiayi Yao et al. (2024). [CacheBlend: Fast Large Language Model Serving for RAG with Cached Knowledge Fusion](https://arxiv.org/abs/2405.16444).
+
+Qwen Team (2024). [Qwen2.5 Technical Report](https://arxiv.org/abs/2412.15115).
+
+G. L. Nemhauser, L. A. Wolsey and M. L. Fisher (1978). [An analysis of approximations for maximizing submodular set functions I](https://doi.org/10.1007/BF01588971). Mathematical Programming 14, 265–294.
