@@ -1,0 +1,551 @@
+{
+  "topic": 45,
+  "questions": [
+    "5730982f396df919000961e2",
+    "573098c12461fd1900a9cee5",
+    "57309921396df919000961f6",
+    "573099f42461fd1900a9cef7",
+    "57309a6c2461fd1900a9ceff",
+    "57309adb396df919000961fc",
+    "57309cd6069b5314008321c3",
+    "57309d31396df91900096210"
+  ],
+  "sources": [
+    "1604.05781",
+    "1607.06275",
+    "1611.04642",
+    "1702.06777",
+    "1705.01991"
+  ],
+  "rows": [
+    [
+      0,
+      2,
+      68,
+      91
+    ],
+    [
+      0,
+      1,
+      2,
+      4
+    ],
+    [
+      0,
+      1,
+      4,
+      11
+    ],
+    [
+      1,
+      4,
+      6,
+      91
+    ],
+    [
+      6,
+      9,
+      11,
+      91
+    ],
+    [
+      0,
+      9,
+      11,
+      91
+    ],
+    [
+      0,
+      11,
+      13,
+      14
+    ],
+    [
+      0,
+      13,
+      14,
+      16
+    ]
+  ],
+  "stride": 3670016,
+  "runs": [
+    {
+      "streams": 1,
+      "rep": 0,
+      "path": "resident",
+      "ms": 0.1195,
+      "copies": 0,
+      "bytes": 0
+    },
+    {
+      "streams": 1,
+      "rep": 0,
+      "path": "dense",
+      "ms": 16.781,
+      "copies": 1,
+      "bytes": 939524096
+    },
+    {
+      "streams": 1,
+      "rep": 0,
+      "path": "private",
+      "ms": 0.3819,
+      "copies": 4,
+      "bytes": 14680064
+    },
+    {
+      "streams": 1,
+      "rep": 0,
+      "path": "union",
+      "ms": 0.3793,
+      "copies": 4,
+      "bytes": 14680064
+    },
+    {
+      "streams": 1,
+      "rep": 0,
+      "path": "passive",
+      "ms": 0.3785,
+      "copies": 4,
+      "bytes": 14680064
+    },
+    {
+      "streams": 1,
+      "rep": 1,
+      "path": "passive",
+      "ms": 0.3653,
+      "copies": 4,
+      "bytes": 14680064
+    },
+    {
+      "streams": 1,
+      "rep": 1,
+      "path": "union",
+      "ms": 0.369,
+      "copies": 4,
+      "bytes": 14680064
+    },
+    {
+      "streams": 1,
+      "rep": 1,
+      "path": "resident",
+      "ms": 0.08,
+      "copies": 0,
+      "bytes": 0
+    },
+    {
+      "streams": 1,
+      "rep": 1,
+      "path": "private",
+      "ms": 0.3586,
+      "copies": 4,
+      "bytes": 14680064
+    },
+    {
+      "streams": 1,
+      "rep": 1,
+      "path": "dense",
+      "ms": 16.7101,
+      "copies": 1,
+      "bytes": 939524096
+    },
+    {
+      "streams": 1,
+      "rep": 2,
+      "path": "private",
+      "ms": 0.4427,
+      "copies": 4,
+      "bytes": 14680064
+    },
+    {
+      "streams": 1,
+      "rep": 2,
+      "path": "resident",
+      "ms": 0.277,
+      "copies": 0,
+      "bytes": 0
+    },
+    {
+      "streams": 1,
+      "rep": 2,
+      "path": "union",
+      "ms": 0.3964,
+      "copies": 4,
+      "bytes": 14680064
+    },
+    {
+      "streams": 1,
+      "rep": 2,
+      "path": "dense",
+      "ms": 16.7072,
+      "copies": 1,
+      "bytes": 939524096
+    },
+    {
+      "streams": 1,
+      "rep": 2,
+      "path": "passive",
+      "ms": 0.3908,
+      "copies": 4,
+      "bytes": 14680064
+    },
+    {
+      "streams": 1,
+      "rep": 3,
+      "path": "resident",
+      "ms": 0.0845,
+      "copies": 0,
+      "bytes": 0
+    },
+    {
+      "streams": 1,
+      "rep": 3,
+      "path": "dense",
+      "ms": 16.6949,
+      "copies": 1,
+      "bytes": 939524096
+    },
+    {
+      "streams": 1,
+      "rep": 3,
+      "path": "private",
+      "ms": 0.3674,
+      "copies": 4,
+      "bytes": 14680064
+    },
+    {
+      "streams": 1,
+      "rep": 3,
+      "path": "passive",
+      "ms": 0.3601,
+      "copies": 4,
+      "bytes": 14680064
+    },
+    {
+      "streams": 1,
+      "rep": 3,
+      "path": "union",
+      "ms": 0.4524,
+      "copies": 4,
+      "bytes": 14680064
+    },
+    {
+      "streams": 1,
+      "rep": 4,
+      "path": "union",
+      "ms": 0.3883,
+      "copies": 4,
+      "bytes": 14680064
+    },
+    {
+      "streams": 1,
+      "rep": 4,
+      "path": "dense",
+      "ms": 16.656,
+      "copies": 1,
+      "bytes": 939524096
+    },
+    {
+      "streams": 1,
+      "rep": 4,
+      "path": "private",
+      "ms": 0.3585,
+      "copies": 4,
+      "bytes": 14680064
+    },
+    {
+      "streams": 1,
+      "rep": 4,
+      "path": "resident",
+      "ms": 0.0869,
+      "copies": 0,
+      "bytes": 0
+    },
+    {
+      "streams": 1,
+      "rep": 4,
+      "path": "passive",
+      "ms": 0.3883,
+      "copies": 4,
+      "bytes": 14680064
+    },
+    {
+      "streams": 8,
+      "rep": 0,
+      "path": "dense",
+      "ms": 17.2087,
+      "copies": 1,
+      "bytes": 939524096
+    },
+    {
+      "streams": 8,
+      "rep": 0,
+      "path": "union",
+      "ms": 1.504,
+      "copies": 9,
+      "bytes": 44040192
+    },
+    {
+      "streams": 8,
+      "rep": 0,
+      "path": "resident",
+      "ms": 0.5248,
+      "copies": 0,
+      "bytes": 0
+    },
+    {
+      "streams": 8,
+      "rep": 0,
+      "path": "passive",
+      "ms": 1.3388,
+      "copies": 12,
+      "bytes": 44040192
+    },
+    {
+      "streams": 8,
+      "rep": 0,
+      "path": "private",
+      "ms": 2.4579,
+      "copies": 27,
+      "bytes": 117440512
+    },
+    {
+      "streams": 8,
+      "rep": 1,
+      "path": "private",
+      "ms": 2.447,
+      "copies": 27,
+      "bytes": 117440512
+    },
+    {
+      "streams": 8,
+      "rep": 1,
+      "path": "union",
+      "ms": 1.3267,
+      "copies": 9,
+      "bytes": 44040192
+    },
+    {
+      "streams": 8,
+      "rep": 1,
+      "path": "passive",
+      "ms": 1.3234,
+      "copies": 12,
+      "bytes": 44040192
+    },
+    {
+      "streams": 8,
+      "rep": 1,
+      "path": "dense",
+      "ms": 17.157,
+      "copies": 1,
+      "bytes": 939524096
+    },
+    {
+      "streams": 8,
+      "rep": 1,
+      "path": "resident",
+      "ms": 0.5296,
+      "copies": 0,
+      "bytes": 0
+    },
+    {
+      "streams": 8,
+      "rep": 2,
+      "path": "resident",
+      "ms": 0.7601,
+      "copies": 0,
+      "bytes": 0
+    },
+    {
+      "streams": 8,
+      "rep": 2,
+      "path": "dense",
+      "ms": 17.0799,
+      "copies": 1,
+      "bytes": 939524096
+    },
+    {
+      "streams": 8,
+      "rep": 2,
+      "path": "private",
+      "ms": 2.4615,
+      "copies": 27,
+      "bytes": 117440512
+    },
+    {
+      "streams": 8,
+      "rep": 2,
+      "path": "passive",
+      "ms": 1.3452,
+      "copies": 12,
+      "bytes": 44040192
+    },
+    {
+      "streams": 8,
+      "rep": 2,
+      "path": "union",
+      "ms": 1.3368,
+      "copies": 9,
+      "bytes": 44040192
+    },
+    {
+      "streams": 8,
+      "rep": 3,
+      "path": "dense",
+      "ms": 17.1542,
+      "copies": 1,
+      "bytes": 939524096
+    },
+    {
+      "streams": 8,
+      "rep": 3,
+      "path": "passive",
+      "ms": 1.3425,
+      "copies": 12,
+      "bytes": 44040192
+    },
+    {
+      "streams": 8,
+      "rep": 3,
+      "path": "resident",
+      "ms": 0.5262,
+      "copies": 0,
+      "bytes": 0
+    },
+    {
+      "streams": 8,
+      "rep": 3,
+      "path": "private",
+      "ms": 2.4577,
+      "copies": 27,
+      "bytes": 117440512
+    },
+    {
+      "streams": 8,
+      "rep": 3,
+      "path": "union",
+      "ms": 1.3678,
+      "copies": 9,
+      "bytes": 44040192
+    },
+    {
+      "streams": 8,
+      "rep": 4,
+      "path": "resident",
+      "ms": 0.5982,
+      "copies": 0,
+      "bytes": 0
+    },
+    {
+      "streams": 8,
+      "rep": 4,
+      "path": "passive",
+      "ms": 1.3266,
+      "copies": 12,
+      "bytes": 44040192
+    },
+    {
+      "streams": 8,
+      "rep": 4,
+      "path": "private",
+      "ms": 2.4436,
+      "copies": 27,
+      "bytes": 117440512
+    },
+    {
+      "streams": 8,
+      "rep": 4,
+      "path": "union",
+      "ms": 1.3247,
+      "copies": 9,
+      "bytes": 44040192
+    },
+    {
+      "streams": 8,
+      "rep": 4,
+      "path": "dense",
+      "ms": 17.1354,
+      "copies": 1,
+      "bytes": 939524096
+    }
+  ],
+  "modes": {
+    "original": {
+      "em": [
+        1,
+        1,
+        0,
+        1,
+        0,
+        1,
+        1,
+        1
+      ],
+      "f1": [
+        1.0,
+        1.0,
+        0.3333333333333333,
+        1.0,
+        0.3333333333333333,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "ms": 786.7223,
+      "joules": 135.808,
+      "peak_bytes": 7859774464
+    },
+    "fresh": {
+      "em": [
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "f1": [
+        1.0,
+        0.8571428571428571,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "ms": 1149.9787,
+      "joules": 243.805,
+      "peak_bytes": 7946444800
+    },
+    "rotate": {
+      "em": [
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "f1": [
+        1.0,
+        0.8571428571428571,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "ms": 791.8961,
+      "joules": 137.742,
+      "peak_bytes": 7986849792
+    }
+  },
+  "counters": {}
+}

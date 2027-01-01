@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="810" height="358" viewBox="0 0 810 358">
+<rect width="100%" height="100%" fill="white"/>
+<g font-family="Arial, sans-serif" font-size="16" fill="#152e45" text-anchor="middle">
+<text x="8" y="20" fill="#152e45" font-weight="bold" text-anchor="start">KiB per block</text>
+<text x="464" y="20" fill="#152e45" font-weight="bold">Concurrent streams</text>
+<text x="183" y="47" fill="#152e45">1</text>
+<text x="293" y="47" fill="#152e45">2</text>
+<text x="403" y="47" fill="#152e45">4</text>
+<text x="513" y="47" fill="#152e45">8</text>
+<text x="623" y="47" fill="#152e45">16</text>
+<text x="733" y="47" fill="#152e45">32</text>
+<text x="7" y="78" fill="#152e45" font-weight="bold" text-anchor="start"></text>
+<text x="108" y="78" fill="#152e45">8</text>
+<rect x="130" y="55" width="106" height="34" rx="3" fill="#d8e7ed"/>
+<text x="183" y="78" fill="#152e45">I   106</text>
+<rect x="240" y="55" width="106" height="34" rx="3" fill="#d8e7ed"/>
+<text x="293" y="78" fill="#152e45">I   160</text>
+<rect x="350" y="55" width="106" height="34" rx="3" fill="#d8e7ed"/>
+<text x="403" y="78" fill="#152e45">I   131</text>
+<rect x="460" y="55" width="106" height="34" rx="3" fill="#d8e7ed"/>
+<text x="513" y="78" fill="#152e45">I   160</text>
+<rect x="570" y="55" width="106" height="34" rx="3" fill="#d8e7ed"/>
+<text x="623" y="78" fill="#152e45">I   178</text>
+<rect x="680" y="55" width="106" height="34" rx="3" fill="#d8e7ed"/>
+<text x="733" y="78" fill="#152e45">I   158</text>
+<text x="7" y="115" fill="#152e45" font-weight="bold" text-anchor="start">M4 Max</text>
+<text x="108" y="115" fill="#152e45">64</text>
+<rect x="130" y="92" width="106" height="34" rx="3" fill="#d8e7ed"/>
+<text x="183" y="115" fill="#152e45">I   143</text>
+<rect x="240" y="92" width="106" height="34" rx="3" fill="#d8e7ed"/>
+<text x="293" y="115" fill="#152e45">I   163</text>
+<rect x="350" y="92" width="106" height="34" rx="3" fill="#d8e7ed"/>
+<text x="403" y="115" fill="#152e45">I   195</text>
+<rect x="460" y="92" width="106" height="34" rx="3" fill="#d8e7ed"/>
+<text x="513" y="115" fill="#152e45">I   288</text>
+<rect x="570" y="92" width="106" height="34" rx="3" fill="#bde8db"/>
+<text x="623" y="115" fill="#152e45">U   398</text>
+<rect x="680" y="92" width="106" height="34" rx="3" fill="#f7d8b8"/>
+<text x="733" y="115" fill="#152e45">D   466</text>
+<text x="7" y="152" fill="#152e45" font-weight="bold" text-anchor="start"></text>
+<text x="108" y="152" fill="#152e45">256</text>
+<rect x="130" y="129" width="106" height="34" rx="3" fill="#d8e7ed"/>
+<text x="183" y="152" fill="#152e45">I   508</text>
+<rect x="240" y="129" width="106" height="34" rx="3" fill="#f7d8b8"/>
+<text x="293" y="152" fill="#152e45">D   584</text>
+<rect x="350" y="129" width="106" height="34" rx="3" fill="#f7d8b8"/>
+<text x="403" y="152" fill="#152e45">D   577</text>
+<rect x="460" y="129" width="106" height="34" rx="3" fill="#f7d8b8"/>
+<text x="513" y="152" fill="#152e45">D   610</text>
+<rect x="570" y="129" width="106" height="34" rx="3" fill="#f7d8b8"/>
+<text x="623" y="152" fill="#152e45">D   724</text>
+<rect x="680" y="129" width="106" height="34" rx="3" fill="#f7d8b8"/>
+<text x="733" y="152" fill="#152e45">D   1385</text>
+<text x="7" y="204" fill="#152e45" font-weight="bold" text-anchor="start"></text>
+<text x="108" y="204" fill="#152e45">8</text>
+<rect x="130" y="181" width="106" height="34" rx="3" fill="#d8e7ed"/>
+<text x="183" y="204" fill="#152e45">I   27</text>
+<rect x="240" y="181" width="106" height="34" rx="3" fill="#bde8db"/>
+<text x="293" y="204" fill="#152e45">U   95</text>
+<rect x="350" y="181" width="106" height="34" rx="3" fill="#f7d8b8"/>
+<text x="403" y="204" fill="#152e45">D   110</text>
+<rect x="460" y="181" width="106" height="34" rx="3" fill="#f7d8b8"/>
+<text x="513" y="204" fill="#152e45">D   107</text>
+<rect x="570" y="181" width="106" height="34" rx="3" fill="#f7d8b8"/>
+<text x="623" y="204" fill="#152e45">D   109</text>
+<rect x="680" y="181" width="106" height="34" rx="3" fill="#f7d8b8"/>
+<text x="733" y="204" fill="#152e45">D   108</text>
+<text x="7" y="241" fill="#152e45" font-weight="bold" text-anchor="start">RTX 5080</text>
+<text x="108" y="241" fill="#152e45">64</text>
+<rect x="130" y="218" width="106" height="34" rx="3" fill="#d8e7ed"/>
+<text x="183" y="241" fill="#152e45">I   80</text>
+<rect x="240" y="218" width="106" height="34" rx="3" fill="#d8e7ed"/>
+<text x="293" y="241" fill="#152e45">I   117</text>
+<rect x="350" y="218" width="106" height="34" rx="3" fill="#bde8db"/>
+<text x="403" y="241" fill="#152e45">U   138</text>
+<rect x="460" y="218" width="106" height="34" rx="3" fill="#bde8db"/>
+<text x="513" y="241" fill="#152e45">U   148</text>
+<rect x="570" y="218" width="106" height="34" rx="3" fill="#bde8db"/>
+<text x="623" y="241" fill="#152e45">U   161</text>
+<rect x="680" y="218" width="106" height="34" rx="3" fill="#bde8db"/>
+<text x="733" y="241" fill="#152e45">U   188</text>
+<text x="7" y="278" fill="#152e45" font-weight="bold" text-anchor="start"></text>
+<text x="108" y="278" fill="#152e45">256</text>
+<rect x="130" y="255" width="106" height="34" rx="3" fill="#f7d8b8"/>
+<text x="183" y="278" fill="#152e45">D   839</text>
+<rect x="240" y="255" width="106" height="34" rx="3" fill="#f7d8b8"/>
+<text x="293" y="278" fill="#152e45">D   859</text>
+<rect x="350" y="255" width="106" height="34" rx="3" fill="#f7d8b8"/>
+<text x="403" y="278" fill="#152e45">D   897</text>
+<rect x="460" y="255" width="106" height="34" rx="3" fill="#f7d8b8"/>
+<text x="513" y="278" fill="#152e45">D   890</text>
+<rect x="570" y="255" width="106" height="34" rx="3" fill="#f7d8b8"/>
+<text x="623" y="278" fill="#152e45">D   892</text>
+<rect x="680" y="255" width="106" height="34" rx="3" fill="#f7d8b8"/>
+<text x="733" y="278" fill="#152e45">D   939</text>
+<rect x="13" y="316" width="24" height="20" fill="#d8e7ed"/>
+<text x="45" y="332" fill="#152e45" text-anchor="start">I   independent</text>
+<rect x="202" y="316" width="24" height="20" fill="#bde8db"/>
+<text x="234" y="332" fill="#152e45" text-anchor="start">U   union</text>
+<rect x="391" y="316" width="24" height="20" fill="#f7d8b8"/>
+<text x="423" y="332" fill="#152e45" text-anchor="start">D   dense</text>
+<text x="788" y="332" fill="#152e45" text-anchor="start"></text>
+<text x="570" y="332" fill="#152e45" text-anchor="start">Test median in µs per step</text>
+</g></svg>
