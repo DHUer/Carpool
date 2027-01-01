@@ -1,0 +1,11 @@
+# Positional follow-up protocol
+
+We inspected the length sweep on 24 SQuAD topics. We observed very low answer F1 at 16,384 context tokens even though the rate of selecting every block containing the first annotated span changed little. The earlier 0.5B and 3B short-context studies covered all 48 topics. This protocol freezes a new long-context comparison on the complementary 24 topics before running it. It is a within-dataset replication, not a blind test on unseen questions.
+
+Use Qwen2.5-0.5B-Instruct, eager FP16 attention, 64-token blocks, four blocks per stream and a union limit of twelve. Preserve the first eight SQuAD paragraphs and questions. Append text from QASPER training papers in disjoint sets by topic, reaching 16,384 tokens. The previous length sweep used QASPER development papers. Do not insert question or annotation text as distractors. Keep the article header.
+
+Primary contrast on the complementary topics: compute the lexical selections once at length 16,384. Compare retaining their original KV positions to rotating the already cached keys into consecutive positions immediately following the header, then decoding immediately after those positions. The retained values, membership and order must match. Report the difference in mean answer F1, compact positions minus original positions, with a two-sided paired article bootstrap percentile interval, 10,000 draws and seed 973. The directional prediction is that closing gaps helps. Report negative and null outcomes. Do not use this comparison to claim novelty for RoPE reassignment.
+
+Mechanism check: use only the four blocks per question selected at 2,048, keep the cached keys and values fixed, and place each question at either the short or long offset. This isolates query placement without exposing the appended tokens to these states. Compare with long-selection decoding after deleting only the trailing gap beyond each stream's last selected block. Include a fresh compact text prefill and full-length dense attention as controls. Use greedy decoding with the same 16-step horizon and normalized metrics as in the grouped experiment.
+
+All contrasts other than the primary one are exploratory. This protocol addresses a specific stress test with evidence near the front. It cannot establish that position reassignment helps all evidence layouts or all models.
